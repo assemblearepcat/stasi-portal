@@ -1,0 +1,390 @@
+/* ==========================================================================
+   STASI — pantalla d'inicialització estil joc de rol (només index.html)
+   ========================================================================== */
+
+.boot-screen {
+  position: fixed; inset: 0; z-index: 9000;
+  display: flex; flex-direction: column;
+  gap: clamp(10px, 1.6vh, 22px);
+  padding: clamp(14px, 2.4vw, 30px);
+  overflow-y: auto;
+  color: var(--text-main);
+  background:
+    radial-gradient(circle at 50% 46%, rgba(0, 82, 190, 0.32), transparent 62%),
+    repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.04) 0 1px, transparent 1px 4px),
+    #020a18;
+  transition: opacity 0.45s ease;
+}
+html.boot-skip .boot-screen { display: none; }
+.boot-screen.is-closing { opacity: 0; pointer-events: none; }
+
+/* Els dos requadres superiors: càrrega (esquerra) i telemetria (dreta) */
+.boot-hud {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 26px); align-items: start;
+}
+.boot-frame {
+  position: relative; padding: 12px 14px;
+  background: rgba(3, 20, 44, 0.78);
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  box-shadow: inset 0 0 24px rgba(0, 120, 255, 0.15);
+}
+.boot-frame::after {
+  content: ''; position: absolute; inset: 4px; pointer-events: none;
+  border: 1px solid rgba(0, 229, 255, 0.12);
+}
+.boot-frame-label {
+  font-family: Consolas, monospace; font-size: 0.6rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--text-muted);
+}
+.boot-bar {
+  position: relative; height: 12px; margin: 9px 0 7px;
+  background: rgba(0, 229, 255, 0.08);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  overflow: hidden;
+}
+.boot-bar-fill {
+  display: block; height: 100%; width: 0;
+  background: linear-gradient(90deg, #004aad, #00b3ff 60%, #7ff0ff);
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.85);
+}
+.boot-readout {
+  display: flex; justify-content: space-between; gap: 10px;
+  font-family: Consolas, monospace; font-size: 0.7rem; color: var(--cyan-glow);
+}
+.boot-hud-title {
+  padding-top: 10px; text-align: center; white-space: nowrap;
+  font-family: Consolas, monospace; font-size: 0.6rem; letter-spacing: 0.34em;
+  line-height: 1.9; color: var(--cyan-glow);
+}
+.boot-hud-title span { color: var(--text-muted); }
+
+.boot-telemetry { font-family: Consolas, monospace; font-size: 0.68rem; }
+.boot-tel-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding: 4px 0; border-bottom: 1px dashed rgba(0, 229, 255, 0.14);
+}
+.boot-tel-row:last-of-type { border-bottom: 0; }
+.boot-tel-row span { color: var(--text-muted); letter-spacing: 0.08em; white-space: nowrap; }
+.boot-tel-row b { font-weight: 600; color: #eaf6ff; text-align: right; overflow-wrap: anywhere; }
+.boot-tel-note {
+  margin-top: 6px; font-size: 0.54rem; letter-spacing: 0.16em;
+  color: rgba(138, 180, 248, 0.6);
+}
+
+/* Nucli: símbol del Consell d'Estat */
+.boot-core {
+  flex: 1 0 auto; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  padding: clamp(10px, 2vh, 24px) 0;
+}
+.boot-emblem {
+  width: clamp(170px, 27vmin, 290px); aspect-ratio: 1; border-radius: 50%;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 42%, #003c88, #011228 68%);
+  border: 1px solid rgba(0, 229, 255, 0.55);
+  box-shadow: 0 0 60px rgba(0, 120, 255, 0.45), inset 0 0 40px rgba(0, 0, 0, 0.7);
+  animation: bootPulse 4.6s ease-in-out infinite;
+}
+.boot-emblem img {
+  width: 86%; height: 86%; object-fit: contain;
+  filter: drop-shadow(0 0 16px rgba(0, 229, 255, 0.45));
+}
+.boot-title {
+  margin-top: clamp(14px, 2.4vh, 24px);
+  font-family: Consolas, monospace; font-size: clamp(0.95rem, 2vw, 1.4rem);
+  letter-spacing: 0.4em; font-weight: 800; color: #fff;
+}
+.boot-sub {
+  margin-top: 8px; font-family: Consolas, monospace;
+  font-size: clamp(0.56rem, 0.9vw, 0.68rem); letter-spacing: 0.24em;
+  color: var(--text-muted);
+}
+.boot-status {
+  margin-top: clamp(12px, 2vh, 20px); min-height: 1.3em;
+  font-family: Consolas, monospace; font-size: 0.72rem;
+  letter-spacing: 0.14em; color: var(--cyan-glow);
+}
+.boot-hint {
+  text-align: center; font-family: Consolas, monospace;
+  font-size: 0.58rem; letter-spacing: 0.2em; color: rgba(138, 180, 248, 0.55);
+}
+
+/* Modal blau cel del 100 % */
+.boot-dialog {
+  position: fixed; inset: 0; z-index: 9100;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(1, 7, 18, 0.6); backdrop-filter: blur(3px);
+}
+.boot-dialog[hidden] { display: none; }
+.boot-dialog-box {
+  width: min(430px, 92vw); padding: 22px 24px 20px;
+  background: #bfe9ff; color: #03213f;
+  border: 1px solid #fff;
+  box-shadow: 0 0 70px rgba(120, 210, 255, 0.75);
+  text-align: center;
+}
+.boot-dialog-tag {
+  font-family: Consolas, monospace; font-size: 0.58rem; letter-spacing: 0.26em;
+  text-transform: uppercase; color: #0b5b93;
+}
+.boot-dialog-box h2 {
+  margin: 10px 0 8px;
+  font-family: Consolas, monospace; font-size: 1.1rem; letter-spacing: 0.06em;
+}
+.boot-dialog-box p { font-size: 0.82rem; line-height: 1.55; color: #0d3a60; }
+.boot-continue {
+  margin-top: 18px; width: 100%; padding: 12px 18px;
+  font-family: Consolas, monospace; font-size: 0.82rem; font-weight: 800;
+  letter-spacing: 0.18em; cursor: pointer;
+  background: #03213f; color: #dff3ff; border: 1px solid #03213f;
+}
+.boot-continue:hover, .boot-continue:focus-visible { background: #0a4b8a; border-color: #0a4b8a; }
+
+@keyframes bootPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 50px rgba(0, 120, 255, 0.4), inset 0 0 40px rgba(0, 0, 0, 0.7); }
+  50% { transform: scale(1.028); box-shadow: 0 0 80px rgba(0, 170, 255, 0.6), inset 0 0 40px rgba(0, 0, 0, 0.7); }
+}
+
+@media (max-width: 780px) {
+  .boot-hud { grid-template-columns: 1fr; }
+  .boot-hud-title { display: none; }
+  .boot-telemetry { font-size: 0.64rem; }
+  .boot-title { letter-spacing: 0.26em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-emblem { animation: none; }
+}
+
+/* ==========================================================================
+   Tancament controlat: terminal de sistema aturat
+   ========================================================================== */
+html.session-halted .stage,
+html.session-halted .gov-browser-bar,
+html.session-halted .footer-note,
+html.session-halted #matrix-canvas { visibility: hidden; }
+html.session-halted .stage *,
+html.session-halted .gov-browser-bar * { animation: none !important; }
+
+.terminal {
+  position: fixed; inset: 0; z-index: 20000;
+  display: flex; align-items: center; justify-content: flex-start;
+  padding: clamp(20px, 5vw, 64px);
+  overflow-y: auto;
+  color: #b9f7d8; background:
+    repeating-linear-gradient(0deg, rgba(0, 255, 170, 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 78% 18%, rgba(0, 90, 70, 0.22), transparent 60%),
+    #050807;
+  font-family: Consolas, 'Courier New', monospace;
+}
+.terminal[hidden] { display: none; }
+.terminal-box { width: min(720px, 100%); }
+.terminal-tag {
+  font-size: 0.6rem; letter-spacing: 0.26em; text-transform: uppercase; color: #4f8f74;
+}
+.terminal-log { margin: clamp(18px, 3vh, 30px) 0; display: flex; flex-direction: column; gap: 6px; }
+.terminal-line {
+  font-size: clamp(0.72rem, 1.4vw, 0.86rem); line-height: 1.6; letter-spacing: 0.05em;
+  animation: terminalIn 0.22s ease both;
+}
+.terminal-line.is-ok { color: #6dffb0; }
+.terminal-line.is-warn { color: #ffc861; }
+.terminal-title {
+  margin-top: 4px; font-size: clamp(1.5rem, 4.6vw, 2.6rem);
+  letter-spacing: 0.22em; font-weight: 800; color: #eafff3;
+  text-shadow: 0 0 26px rgba(0, 255, 170, 0.35);
+}
+.terminal-note {
+  margin-top: 14px; max-width: 58ch;
+  font-size: 0.78rem; line-height: 1.7; color: #7fbf9f;
+}
+.terminal-restart {
+  margin-top: 26px; padding: 12px 22px; cursor: pointer;
+  font-family: Consolas, monospace; font-size: 0.76rem; font-weight: 800;
+  letter-spacing: 0.18em; color: #04120c;
+  background: #6dffb0; border: 1px solid #6dffb0;
+  box-shadow: 0 0 24px rgba(0, 255, 170, 0.35);
+}
+.terminal-restart:hover, .terminal-restart:focus-visible { background: #eafff3; }
+.terminal-foot { margin-top: 22px; font-size: 0.6rem; letter-spacing: 0.18em; color: #4f8f74; }
+.terminal-clock { color: #4f8f74; }
+
+@keyframes terminalIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .terminal-line { animation: none; }
+}
+
+/* ==========================================================================
+   Control d'accés del node 0: identificació amb Telegram
+   ========================================================================== */
+.boot-dialog-box { max-height: 92vh; overflow-y: auto; }
+
+.boot-acces { margin-top: 12px; text-align: left; }
+.boot-acces label {
+  display: block; margin: 0 0 5px;
+  font-family: Consolas, monospace; font-size: 0.56rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: #0b5b93;
+}
+.boot-input {
+  display: flex; align-items: center;
+  background: #f2fbff; border: 1px solid #7cb3d4;
+  box-shadow: inset 0 1px 2px rgba(3, 33, 63, 0.08);
+}
+.boot-input:focus-within { border-color: #0b5b93; box-shadow: 0 0 0 2px rgba(11, 91, 147, 0.18); }
+.boot-input span {
+  padding: 0 9px; font-family: Consolas, monospace; font-size: 0.86rem;
+  color: #0b5b93; border-right: 1px solid #c3dfef;
+}
+.boot-input input {
+  flex: 1; min-width: 0; padding: 10px 9px;
+  font-family: Consolas, monospace; font-size: 0.92rem; letter-spacing: 0.06em;
+  color: #03213f; background: transparent; border: 0; outline: none;
+}
+.boot-input input::placeholder { color: #90b6cc; letter-spacing: 0.1em; }
+.boot-input input#boot-code { letter-spacing: 0.34em; font-size: 1rem; text-align: center; }
+.boot-acces label:not(:first-of-type) { margin-top: 10px; }
+
+.boot-bot {
+  margin-top: 8px; width: 100%; padding: 8px 14px; cursor: pointer;
+  font-family: Consolas, monospace; font-size: 0.62rem; font-weight: 800;
+  letter-spacing: 0.16em; text-transform: uppercase;
+  color: #0b5b93; background: transparent; border: 1px solid #7cb3d4;
+}
+.boot-bot:hover, .boot-bot:focus-visible { background: #e2f4ff; border-color: #0b5b93; }
+
+.boot-msg {
+  min-height: 1.9em; margin-top: 8px;
+  font-family: Consolas, monospace; font-size: 0.66rem; line-height: 1.45;
+  letter-spacing: 0.04em; color: #8a1b2c;
+}
+.boot-msg.is-ok { color: #0a6b45; }
+
+.boot-continue { margin-top: 14px; }
+.boot-continue:disabled { cursor: wait; opacity: 0.65; }
+
+/* Nonce de la sessió: el codi de sis xifres caduca amb la pàgina */
+.boot-sessio {
+  margin: 7px 0 0;
+  font-family: Consolas, monospace; font-size: 0.52rem; line-height: 1.45;
+  letter-spacing: 0.08em; text-align: center; color: #5c8aa8;
+}
+
+/* Drecera del node 303: credencials de persones registrades (ad · fx · at) */
+.boot-cred {
+  margin-top: 10px; padding: 8px 10px 8px;
+  background: #eaf6ff; border: 1px solid #7cb3d4;
+}
+.boot-cred-opt {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+}
+
+/* Interruptor ovalat: blau cel, verd en seleccionar «sense Telegram» */
+.boot-check { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; cursor: pointer; }
+.boot-check input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.boot-check-oval {
+  position: relative; display: block; width: 44px; height: 22px; border-radius: 999px;
+  background: #bfe9ff; border: 1px solid #7cb3d4;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.boot-check-oval::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(3, 33, 63, 0.28);
+  transition: transform 0.18s ease;
+}
+.boot-check input:checked + .boot-check-oval { background: #35c07a; border-color: #0a6b45; }
+.boot-check input:checked + .boot-check-oval::after { transform: translateX(22px); }
+.boot-check input:focus-visible + .boot-check-oval { box-shadow: 0 0 0 2px rgba(11, 91, 147, 0.35); }
+.boot-check-text {
+  font-family: Consolas, monospace; font-size: 0.56rem; letter-spacing: 0.12em;
+  text-transform: uppercase; color: #0b5b93;
+}
+.boot-select {
+  flex: 1; min-width: 0; padding: 6px 8px;
+  font-family: Consolas, monospace; font-size: 0.62rem; letter-spacing: 0.06em;
+  color: #03213f; background: #fff; border: 1px solid #c3dfef; border-radius: 0;
+}
+.boot-select:focus { border-color: #0b5b93; outline: none; box-shadow: 0 0 0 2px rgba(11, 91, 147, 0.18); }
+
+/* Avís d'intents: flaix al mig de la pantalla, cercle gruix amb el nombre
+   a dins i l'etiqueta INTENTS a sota. */
+.boot-intents {
+  position: fixed; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(2, 10, 24, 0.68) 0 22%, rgba(2, 10, 24, 0.38) 38%, transparent 64%);
+}
+.boot-intents[hidden] { display: none; }
+.boot-intents.is-visible { animation: bootIntentsFlash 2.4s ease forwards; }
+.boot-intents-cercle {
+  display: grid; place-items: center;
+  width: 104px; height: 104px; border-radius: 50%;
+  border: 6px solid currentColor;
+  font-family: Consolas, monospace; font-size: 2.7rem; font-weight: 800; line-height: 1;
+  background: #06182f;
+  box-shadow: 0 0 42px rgba(0, 0, 0, 0.6), inset 0 0 26px rgba(0, 0, 0, 0.45);
+  color: #4aa8ff;
+}
+.boot-intents-marca {
+  padding: 4px 12px 3px;
+  font-family: Consolas, monospace; font-size: 0.68rem; letter-spacing: 0.42em;
+  text-transform: uppercase; color: #dff3ff;
+  background: #06182f; border: 1px solid rgba(0, 229, 255, 0.35);
+}
+.boot-intents[data-intents="4"] .boot-intents-cercle { color: #4aa8ff; }
+.boot-intents[data-intents="3"] .boot-intents-cercle { color: #4ad98a; }
+.boot-intents[data-intents="2"] .boot-intents-cercle { color: #ffc861; }
+.boot-intents[data-intents="1"] .boot-intents-cercle { color: #ff6b6b; }
+
+@keyframes bootIntentsFlash {
+  0% { opacity: 0; transform: scale(0.86); }
+  10% { opacity: 1; transform: scale(1); }
+  72% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.03); }
+}
+@keyframes bootIntentsFade {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  72% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (max-width: 780px) {
+  .boot-intents-cercle { width: 88px; height: 88px; border-width: 5px; font-size: 2.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-intents.is-visible { animation: bootIntentsFade 2.4s ease forwards; }
+}
+.boot-cred-grid {
+  display: grid; grid-template-columns: 1.7fr 1fr;
+  background: #fff; border: 1px solid #c3dfef;
+}
+.boot-cred-cell { min-width: 0; padding: 5px 9px 7px; }
+.boot-cred-cell + .boot-cred-cell { border-left: 1px solid #c3dfef; }
+.boot-cred-cell label {
+  display: block; margin: 0 0 3px;
+  font-family: Consolas, monospace; font-size: 0.5rem; letter-spacing: 0.16em;
+  text-transform: uppercase; color: #5c8aa8;
+}
+.boot-cred-cell input {
+  display: block; width: 100%; padding: 4px 0;
+  font-family: Consolas, monospace; font-size: 0.82rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #03213f;
+  background: transparent; border: 0; border-bottom: 1px solid #dceaf3; outline: none;
+}
+.boot-cred-cell input::placeholder { color: #a8c4d4; letter-spacing: 0.1em; }
+.boot-cred-cell input:focus { border-bottom-color: #0b5b93; }
+
+.boot-alt {
+  margin-top: 10px; font-size: 0.66rem; line-height: 1.55;
+  color: #0d3a60; letter-spacing: 0.02em;
+}
+.boot-alt a { color: #0b5b93; font-weight: 700; }
+
+@media (max-width: 780px) {
+  .boot-dialog-box { padding: 20px 18px 18px; }
+  .boot-input input#boot-code { letter-spacing: 0.26em; }
+}

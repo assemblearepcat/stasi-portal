@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STASI | Carta d'ajustament · Serveis Secrets d'Intel·ligència</title>
+  <link rel="stylesheet" href="stasi.css?v=11" />
+  <!-- El node 0 només s'obre amb una identitat verificada al boot-0. -->
+  <script src="db.node0.js?v=6"></script>
+  <script>
+    try {
+      if (!window.NODE0 || !window.NODE0.identitat()) location.replace('index.html');
+    } catch (e) { location.replace('index.html'); }
+  </script>
+</head>
+<body data-matrix="tricolor">
+  <canvas id="matrix-canvas"></canvas>
+
+  <header class="gov-browser-bar">
+    <div class="window-dots">
+      <a class="dot-return" href="index.html" aria-label="TORNAR a l'inici">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7"/>
+        </svg>
+        <span class="dot-label">TORNAR</span>
+      </a>
+      <span class="dot active"></span><span class="dot"></span><span class="dot"></span>
+    </div>
+    <div class="fake-url-box"><span class="lock-icon">🔒</span><span>https://<span class="url-domain">stasi.gov.ct</span>/ajustament</span></div>
+    <div class="status-badge">CARTA D'AJUSTAMENT · TLS 1.3</div>
+  </header>
+
+  <main class="stage letter-stage">
+    <section class="letter-frame" aria-labelledby="letter-title">
+      <header class="letter-head">
+        <p class="letter-kicker">Confederació Catalana · Consell d'Estat</p>
+        <h1 class="letter-title" id="letter-title">Serveis Secrets d'Intel·ligència</h1>
+      </header>
+
+      <div class="letter-console">
+        <nav class="letter-menu letter-menu-left" aria-label="Apartats de la carta (esquerra)">
+          <div class="menu-slot">
+            <button class="menu-key" type="button" data-menu="inici" aria-label="Inici">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.7l6-.8z"/></svg>
+            </button>
+            <span class="menu-tip">Inici</span>
+          </div>
+          <div class="menu-slot">
+            <button class="menu-key" type="button" data-menu="sobre" aria-label="Sobre nosaltres">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l7 2.6v5.4c0 4.4-3 7.7-7 9.2-4-1.5-7-4.8-7-9.2V5.8z"/><path d="M6.6 10.5h10.8M6.6 13h10.8"/></svg>
+            </button>
+            <span class="menu-tip">Sobre nosaltres</span>
+          </div>
+          <div class="menu-slot">
+            <button class="menu-key" type="button" data-menu="carreres" aria-label="Carreres professionals">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="1.6"/><path d="M9 7.5V5.4h6v2.1M3.5 12.6h17"/></svg>
+            </button>
+            <span class="menu-tip">Carreres professionals</span>
+          </div>
+        </nav>
+
+        <div class="letter-emblem">
+          <img src="stasi-emblem.webp?v=9" alt="Emblema de la STASI" />
+          <p>NODE CENTRAL · STASI</p>
+        </div>
+
+        <nav class="letter-menu letter-menu-right" aria-label="Apartats de la carta (dreta)">
+          <div class="menu-slot">
+            <button class="menu-key" type="button" data-menu="treballar" aria-label="Treballant a la STASI">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M12 6.2l2.4 5.8-2.4 5.8-2.4-5.8z"/></svg>
+            </button>
+            <span class="menu-tip">Treballant a la STASI</span>
+          </div>
+          <div class="menu-slot">
+            <button class="menu-key" type="button" data-menu="agent" aria-label="Esdevenir agent">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10.6" r="2.4"/><path d="M5.7 16.4c.6-2 1.8-3 3.3-3s2.7 1 3.3 3M14.4 9.6h4M14.4 12.8h4"/></svg>
+            </button>
+            <span class="menu-tip">Esdevenir agent</span>
+          </div>
+          <div class="menu-slot">
+            <button class="menu-key" type="button" data-menu="contacte" aria-label="Contacta-hi">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.6 6.6L12 13l8.4-6.4"/></svg>
+            </button>
+            <span class="menu-tip">Contacta-hi</span>
+          </div>
+        </nav>
+      </div>
+    </section>
+
+    <section class="letter-section" aria-live="polite">
+      <div class="letter-section-head">
+        <h2 id="submenu-title">Seccions de la carta</h2>
+        <p id="submenu-status">NODE CENTRAL · stasi.gov.ct</p>
+      </div>
+      <div id="submenu-content" class="letter-section-body">
+        <p class="submenu-empty">Selecciona un apartat per desplegar-ne les seccions.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="stasi.js?v=9"></script>
+  <script src="stasi-fs.js?v=9"></script>
+  <script>
+    /* Cada botó desplega el seu apartat a sota del requadre. */
+    const SECTIONS = {
+      sobre: {
+        title: 'Sobre nosaltres',
+        intro: {
+          heading: "Serveis Telemàtics d'Anàlisi i Seguretat de la Informació",
+          text: "La STASI és el servei d'intel·ligència de la Confederació Catalana. La Constitució Federal reserva la intel·ligència i la contraintel·ligència a la Confederació i situa la STASI al servei del Consell d'Estat (art. 55.3). El servei és l'òrgan tècnic de la sobirania digital, les comunicacions xifrades i la resiliència de les infraestructures telemàtiques del país.",
+          bullets: [
+            'Protecció de dades ciutadanes i identitat digital sobirana.',
+            "Supervisió d'infraestructures crítiques de telecomunicacions.",
+            "Auditoria permanent de seguretat i nodes d'interconnexió."
+          ]
+        },
+        group: 'Què fem',
+        items: ['La nostra història', 'El nostre cap', 'Supervisió i llei', 'Associacions', 'Infraestructura']
+      },
+      carreres: {
+        title: 'Carreres professionals',
+        intro: {
+          heading: 'Una carrera com cap altra',
+          text: "La STASI recluta persones de tots els orígens i trajectòries: acabats de sortir de l'escola, titulats, professionals en actiu o persones que tornen al treball després d'una pausa. Tots els perfils passen pel mateix procés de selecció i pel mateix nivell d'habilitació de seguretat. Els oficials d'intel·ligència són el nucli operatiu del servei; les famílies professionals que es descriuen a continuació els donen suport.",
+          bullets: []
+        },
+        group: "Oficials d'intel·ligència",
+        items: ['Tecnòlegs', 'Oficials de suport empresarial', 'Especialistes en llengües', 'Corporatiu, Comerç i Serveis', 'Contractacions amb experiència']
+      },
+      treballar: {
+        title: 'Treballant a la STASI',
+        intro: {
+          heading: 'Dedicats al teu creixement',
+          text: "Treballar a la STASI no és com imaginar-se un servei secret: tenim recursos humans, caps de projecte, disseny, benestar, menjador i gimnàs. La diferència és que gairebé ningú no pot saber què hi fas.",
+          bullets: [
+            'Integritat — som honestos, dignes de confiança i guardians dels secrets. Actuem dins la llei i complim el que prometem.',
+            'Coratge — som tenaços i audaços. Assumim la responsabilitat de les nostres accions.',
+            'Creativitat — guanyem amb enginy i intuïció. Som curiosos.',
+            'Respecte — actuem amb humanitat. Som una comunitat i valorem la col·laboració.'
+          ]
+        },
+        group: 'La nostra cultura',
+        items: ['Beneficis', 'Diversitat i inclusió', 'Preguntes freqüents']
+      },
+      agent: {
+        title: 'Esdevenir agent',
+        intro: {
+          heading: 'Com sol·licitar-ho',
+          text: "Totes les sol·licituds es presenten a través del portal de selecció del Consell d'Estat. El procés és exigent i pot durar més d'un any: cada etapa s'ha de superar per passar a la següent.",
+          bullets: []
+        },
+        group: 'Les nostres vacants',
+        items: ['Elegibilitat', 'Vetlla', 'Consells per a la sol·licitud']
+      },
+      contacte: { title: 'Contacta-hi', contact: true }
+    };
+
+    const TELEMETRY = [
+      ['[OK] NODE BARCELONA-01 .......... LATÈNCIA: 1.4 ms · OPERATIU', 'ok'],
+      ['[OK] NODE GIRONA-02 ............. LATÈNCIA: 2.1 ms · OPERATIU', 'ok'],
+      ['[OK] NODE LLEIDA-03 ............. LATÈNCIA: 2.3 ms · OPERATIU', 'ok'],
+      ['[OK] NODE TARRAGONA-04 .......... LATÈNCIA: 1.9 ms · OPERATIU', 'ok'],
+      ['[INFO] Passarel·la lliure.link: SECCIÓ EN CONSTRUCCIÓ · SERVEI NO OPERATIU', 'info'],
+      ['[INFO] Màscara de domini: stasi.army -> https://stasi.gov.ct', 'info']
+    ];
+
+    const DETAILS = {
+      "La nostra història": {
+        title: "LA NOSTRA HISTÒRIA",
+        lead: "La STASI és filla del procés obert el 27 d'octubre de 2017. En menys d'una dècada, el país ha passat de la suspensió de la independència a un servei d'intel·ligència constitucionalitzat.",
+        text: [
+          "Aquesta és la part de la història que podem explicar. La resta continua classificada."
+        ],
+        bullets: [
+          "27 d'octubre de 2017 — La declaració i la suspensió. El Parlament proclama la independència i la suspèn el mateix dia per obrir una sortida negociada. La suspensió deixa el procés en un impàs institucional.",
+          "24 de juliol de 2018 — L'Assemblea de Representants. Es constitueix l'Assemblea de Representants, l'òrgan legislatiu de la República Catalana, amb seu al Palau Nacional de Montjuïc.",
+          "2019 — El Consell d'Estat i el Cens Sobirà. Es creen el Consell d'Estat, poder consultiu i permanent de la Confederació, amb seu al Palauet Albèniz, i el Cens Sobirà, el registre de la ciutadania i de la seva condició política.",
+          "2020–2023 — La COVID-19. La pandèmia atura el calendari institucional. Un cop superada, es reprèn la construcció de l'Estat.",
+          "30 de gener de 2021 — El DOLAR. Enmig de la pandèmia, es publica el primer número del Diari Oficial Legislatiu de l'Assemblea de Representants, el mitjà oficial de publicació de les normes (LQF 01/2021, substituïda per la LQF 01/2025).",
+          "Juny de 2023 — La STASI. Es crea el servei d'intel·ligència de la Confederació, adscrit al Consell d'Estat. La Constitució, adoptada un mes després, en fixa el mandat (art. 55.3).",
+          "23 de juliol de 2023 — La Constitució Federal. L'Assemblea de Representants adopta provisionalment la Constitució Federal de la Confederació Catalana: drets fonamentals, institucions, competències i Estat de Dret.",
+          "2023–2026 — Desplegament digital. Es despleguen les estructures federals, el Cens Sobirà i els serveis comuns. La STASI posa en marxa els nodes i les comunicacions xifrades.",
+          "Juliol de 2026 — Fase I. Comença el desplegament operatiu del servei: nodes de Barcelona, Girona, Lleida i Tarragona, centre d'anàlisi i passarel·les segures."
+        ]
+      },
+      "El nostre cap": {
+        title: "EL NOSTRE CAP",
+        lead: "El director de la STASI és l'única persona del servei que es pot identificar públicament, i ho fa sempre amb el nom en clau DELTA. Respon únicament davant del Consell d'Estat, tal com estableix l'article 55.3 de la Constitució Federal.",
+        text: [
+          "DELTA dirigeix el servei i encapçala la fase I de desplegament operatiu iniciada el juliol de 2026. La secretària del servei és Sònia Balagué, que coordina l'administració i el funcionament intern."
+        ],
+        bullets: [
+          "Nom en clau: DELTA. Cap document públic recull el nom real del director.",
+          "Dependència: el Consell d'Estat, davant del qual el servei respon únicament (art. 55.3 CF).",
+          "Secretaria: Sònia Balagué.",
+          "Fase I: direcció del desplegament operatiu dels nodes i de les comunicacions xifrades."
+        ]
+      },
+      "Supervisió i llei": {
+        title: "SUPERVISIÓ I LLEI",
+        lead: "La Constitució Federal defineix la STASI i la sotmet a l'Estat de Dret. La intel·ligència i la contraintel·ligència són competència exclusiva de la Confederació, i el servei respon únicament davant del Consell d'Estat.",
+        text: [
+          "No hi ha marge per a actuacions fora de la llei: la Constitució vincula tots els poders públics (art. 7) i qualsevol restricció de drets necessita base legal, interès públic i proporcionalitat (art. 35)."
+        ],
+        bullets: [
+          "Constitució Federal, art. 55.3: la intel·ligència i la contraintel·ligència corresponen exclusivament a la Confederació; la STASI està al servei del Consell d'Estat i només respon davant d'aquest.",
+          "Llei Qualificada Federal 01/2025, del DOLAR: regula la publicació oficial de les normes i els actes de la Confederació; l'edició digital és l'única autèntica.",
+          "Art. 7: l'Estat de Dret com a fonament i límit de la sobirania; la Constitució és la norma suprema i vincula tots els poders.",
+          "Art. 15: protecció de la vida privada, la correspondència, les comunicacions i les dades personals.",
+          "Art. 35: tota restricció de drets fonamentals necessita base legal, interès públic i proporcionalitat; l'essència dels drets és inviolable.",
+          "Síndic Federal de Greuges (art. 11): defensa els ciutadans dels abusos dels funcionaris federals i pot portar els casos davant la Cort Federal Constitucional.",
+          "Consell d'Estat: òrgan del qual depèn el servei; n'orienta i en supervisa l'actuació, d'acord amb la Constitució i les lleis federals."
+        ]
+      },
+      "Associacions": {
+        title: "ASSOCIACIONS",
+        lead: "La STASI treballa amb els òrgans de la Confederació, amb els cossos de seguretat i amb serveis homòlegs internacionals. Cap operació no es fa en solitari.",
+        text: [
+          "La Constitució reserva la intel·ligència a la Confederació i ordena coordinar els esforços de seguretat interior entre la Confederació i les nacions constituents (art. 55.1-2). El servei s'integra en aquest marc."
+        ],
+        bullets: [
+          "Consell d'Estat: òrgan del qual depèn el servei i que n'orienta l'actuació.",
+          "Cossos de seguretat ciutadana i custòdia transfronterera: coordinació en seguretat interior (art. 59).",
+          "Exèrcit federal: suport en amenaces greus a la seguretat interior i en situacions d'excepcionalitat (art. 56).",
+          "Serveis homòlegs internacionals: cooperació bilateral amb serveis de confiança, dins la neutralitat de la Confederació (art. 214).",
+          "Universitats i indústria: recerca conjunta en criptografia, sensors, dades i intel·ligència artificial."
+        ]
+      },
+      "Tecnòlegs": {
+        title: "TECNÒLEGS · BRANCA Q",
+        lead: "La branca Q dissenya tecnologia a mida i la combina amb solucions industrials perquè la STASI pugui operar de manera discreta i segura.",
+        text: [
+          "Els nostres enginyers construeixen sistemes que fan possible obtenir informació, aturar atacs i protegir infraestructures crítiques. Cerquem perfils d'enginyeria (programari, dades, DevOps, infraestructura i comunicacions), arquitectura (solucions, seguretat i empresa), experiència d'usuari, ciberseguretat, ciència de dades i assessorament tècnic.",
+          "Els itineraris d'entrada inclouen aprenentatge, el programa de graduats de dos anys i les incorporacions amb experiència."
+        ],
+        bullets: [
+          "Formació contínua: un 20 % del temps es dedica a innovar i aprendre; el servei finança cursos i certificacions.",
+          "Segones destinacions amb socis públics i privats per ampliar experiència.",
+          "Tecnologies habituals: Go, Python, Java, C#, C/C++, React, Kubernetes, Docker, gRPC i Protobuf.",
+          "Un marc de competències professional reconegut per orientar la progressió."
+        ]
+      },
+      "Oficials de suport empresarial": {
+        title: "OFICIALS DE SUPORT EMPRESARIAL",
+        lead: "Els oficials de suport fan que tot funcioni: donen suport administratiu a les operacions i als equips corporatius, gestionen dades i coordinen agenda, viatges i documentació.",
+        text: [
+          "No cal títol universitari: valorem el criteri, la discreció, la capacitat d'organització, la comunicació i l'atenció al detall. La formació és a càrrec del servei i inclou un pla de tutoria i una xarxa de suport entre iguals."
+        ],
+        bullets: [
+          "Primers dos destins de dos anys, en àrees operatives o corporatives.",
+          "Possibilitat de promoció, destinacions a l'exterior i formació a l'acadèmia interna.",
+          "Programa de titulació patrocinada per al personal que vol créixer."
+        ]
+      },
+      "Especialistes en llengües": {
+        title: "ESPECIALISTES EN LLENGÜES",
+        lead: "Tradueixen, interpreten i contextualitzen material escrit i àudio, i assessoren sobre la cultura, la història i la política dels països on opera el servei.",
+        text: [
+          "No cal titulació ni experiència prèvia en traducció: cal un domini actiu i passiu de la llengua (nivell C1 o equivalent) i un coneixement profund del país. El servei ofereix formació estructurada en llengua, anàlisi i tecnologies de la comunicació."
+        ],
+        bullets: [
+          "Traducció i anàlisi de documents, àudios i material intervingut.",
+          "Interpretació en reunions i operacions.",
+          "Prova de llengua específica durant el procés de selecció."
+        ]
+      },
+      "Corporatiu, Comerç i Serveis": {
+        title: "CORPORATIU, COMERÇ I SERVEIS",
+        lead: "Com qualsevol organització, la STASI necessita finances, compres, projectes, persones, instal·lacions i seguretat. Aquestes àrees sostenen la missió.",
+        text: [
+          "Cerquem perfils de finances, contractació, psicologia, gestió de projectes, recursos humans, comunicació, manteniment i serveis. Oferim formació pràctica i acreditada, i reclutem al llarg de l'any."
+        ],
+        bullets: [
+          "Finances: planificació, anàlisi i informes per a la presa de decisions.",
+          "Contractació: compres de serveis i material sensible amb garanties de valor i seguretat.",
+          "Projectes: planificació, gestió del canvi i anàlisi de negoci.",
+          "Serveis: seguretat d'edificis, recepció, manteniment, correu i centraleta."
+        ]
+      },
+      "Contractacions amb experiència": {
+        title: "CONTRACTACIONS AMB EXPERIÈNCIA",
+        lead: "Oferim algunes places específiques per a professionals amb trajectòria consolidada, fora del procés ordinari.",
+        text: [
+          "Busquem professionals de la indústria i del món corporatiu amb entre 5 i 10 anys d'experiència en rols de relació amb persones, i enginyers full-stack amb experiència en tot el cicle de desenvolupament."
+        ],
+        bullets: [
+          "Perfil corporatiu: proactivitat, resiliència, creativitat i capacitat de construir relacions.",
+          "Perfil tecnològic: Go, gRPC, Protobuf, Kubernetes, Docker, Python, Java, C#, C/C++ i React.",
+          "Candidatura: currículum i carta de motivació adreçats al Departament de Selecció.",
+          "Discreció: no es pot comentar la candidatura amb tercers ni presentar-se a altres places de l'Estat alhora.",
+          "Només es contacta les persones seleccionades."
+        ]
+      },
+      "Beneficis": {
+        title: "BENEFICIS",
+        lead: "Sou competitiu en Lliures Catalanes (Ꞓ), estabilitat i un paquet de beneficis pensat per sostenir la vida personal i professional.",
+        text: [
+          "La flexibilitat depèn del rol. Per la naturalesa del treball no hi ha teletreball des de casa, però sí horaris flexibles, jornada comprimida, reducció de jornada, treball compartit i torns."
+        ],
+        bullets: [
+          "Vacances: 25 dies laborables, que passen a 30 als cinc anys de servei, més 10,5 dies de festius i lliure disposició. Es poden comprar fins a 10 dies addicionals.",
+          "Pensió pública amb una aportació de la Confederació superior al 29 % i quotes baixes per al personal.",
+          "Préstecs sense interès per a transport, trasllat i dipòsit de lloguer, i pla de bicicleta.",
+          "Menjador, cafeteria, gimnàs i classes dirigides a la seu.",
+          "Formació, certificacions, mentoria i segones destinacions; classes d'idiomes gratuïtes.",
+          "Permisos de maternitat, paternitat, adopció i compartits; suport a la menstruació, la menopausa i la fertilitat.",
+          "Sala multiconfessional, suport psicològic, financer i fisioteràpia."
+        ]
+      },
+      "Diversitat i inclusió": {
+        title: "DIVERSITAT I INCLUSIÓ",
+        lead: "La STASI ha de reflectir la societat que serveix. La diversitat de perspectives millora les decisions i la seguretat de les operacions.",
+        text: [
+          "Impulsem una estratègia de cultura, diversitat i inclusió centrada a atraure talent divers, eliminar barreres, consolidar canvis culturals i exigir lideratges responsables."
+        ],
+        bullets: [
+          "Xarxes i grups d'afinitat impulsats pel personal, amb accés a la direcció.",
+          "Flexibilitat laboral adaptada a cada rol.",
+          "Mentoria, patrocini i formació per a grups subrepresentats.",
+          "Programa de pràctiques d'estiu amb els cossos de seguretat i les universitats per acostar el servei a joves que no se l'havien plantejat."
+        ]
+      },
+      "Preguntes freqüents": {
+        title: "PREGUNTES FREQÜENTS",
+        lead: "La STASI treballa en secret, però hi ha moltes coses que podem explicar.",
+        text: [],
+        bullets: [
+          "Quina diferència hi ha entre un agent i un oficial? L'oficial és personal del servei, seleccionat i amb habilitació; l'agent és una persona externa que accepta ajudar-nos i sovint assumeix riscos. Protegir-ne la identitat és la prioritat.",
+          "Què és la intel·ligència? Informació secreta que el servei obté per encàrrec del Consell d'Estat per prendre decisions.",
+          "Què són HUMINT i SIGINT? HUMINT és informació obtinguda de persones; SIGINT, la obtinguda d'interceptacions de comunicacions.",
+          "On treballeu? La seu central és a Barcelona, capital de la Confederació (art. 6 CF); la majoria del personal hi treballa, tret de les destinacions a l'exterior.",
+          "Puc explicar on treballo? Només a la parella o a un familiar proper. No es pot publicar a les xarxes ni comentar-ho amb tercers.",
+          "Cal un físic especial? No. No hi ha proves físiques d'accés; sí que cal superar l'habilitació de seguretat.",
+          "Hi ha codi de vestimenta? No n'hi ha.",
+          "Quant dura la verificació? El procés complet pot trigar entre 9 i 12 mesos."
+        ]
+      },
+      "Elegibilitat": {
+        title: "ELEGIBILITAT",
+        lead: "Abans de presentar la candidatura, comprova que compleixes els requisits.",
+        text: [],
+        bullets: [
+          "Nacionalitat: ciutadania catalana, natural o administrativa (art. 36 CF; LQF 05/2025). L'adquisició de la ciutadania implica renunciar a la nacionalitat espanyola o francesa, en els termes que fixa la llei.",
+          "Cens Sobirà: inscripció vigent i drets de ciutadania en exercici.",
+          "Residència: haver viscut a la Confederació 7 dels últims 10 anys. Els estudis i el servei oficial a l'exterior compten com a residència.",
+          "Edat: es pot sol·licitar a partir dels 17 anys; la incorporació no es farà abans dels 18.",
+          "Política de drogues: tolerància zero des del moment de la sol·licitud; cal declarar amb honestedat el consum passat.",
+          "Habilitació de seguretat: cal acceptar el procés de verificació."
+        ]
+      },
+      "Vetlla": {
+        title: "LA VETLLA · VERIFICACIÓ DE SEGURETAT",
+        lead: "Treballar a la STASI dona accés a informació classificada. Per això cal la màxima habilitació de seguretat, la Verificació Desenvolupada (VD).",
+        text: [
+          "El procés inclou qüestionaris detallats, referències i una entrevista amb un oficial de verificació. Es parla de família, amistats, finances, salut, relacions i estil de vida. No hi ha respostes correctes: cal honestedat.",
+          "La informació de la verificació es tracta amb confidencialitat i se separa de la informació de selecció. Un cop concedida, es manté i es revisa al llarg de la carrera."
+        ],
+        bullets: [
+          "El procés pot aturar-se en qualsevol moment i no es garanteix l'aprovació.",
+          "La verificació pot trigar uns sis mesos o més.",
+          "Si ja tens una habilitació equivalent, part del procés es pot aprofitar, cas per cas.",
+          "No es dona retroalimentació de les verificacions no aprovades per raons de seguretat.",
+          "Amagar o minimitzar informació pot comportar la denegació de la VD."
+        ]
+      },
+      "Consells per a la sol·licitud": {
+        title: "CONSELLS PER A LA SOL·LICITUD",
+        lead: "Petits gestos que marquen la diferència en un procés llarg i exigent.",
+        text: [],
+        bullets: [
+          "Coneix el servei: llegeix el que publiquem i pensa si vols viure i treballar a l'exterior.",
+          "Sigues tu mateix a l'entrevista i al centre d'avaluació; explica amb claredat per què vols servir.",
+          "Prepara exemples concrets de feina en equip, resolució de problemes i comunicació.",
+          "Indica si necessites ajustos d'accessibilitat; els oferim.",
+          "Parla amb persones de cultures i trajectòries diferents, sense explicar la teva candidatura.",
+          "Llegeix relats històrics d'espionatge per entendre com es construeixen les relacions amb fonts.",
+          "Sigues discret: no publiquis res de la candidatura ni del procés.",
+          "Si fas servir IA per preparar el text, fes-ho de manera segura i revisa que sigui autèntic i sense errors."
+        ]
+      }
+    };
+
+    const ICONS = {
+      mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="5.4" width="18.4" height="13.2" rx="2"/><path d="M3.4 6.4 12 13l8.6-6.6"/></svg>',
+      x: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2.2H22l-6.9 7.9L23 21.8h-6.2l-4.9-6.4-5.6 6.4H3.2l7.4-8.5L2.9 2.2h6.3l4.4 5.8 5.3-5.8zm-1.1 17.7h1.7L7.1 4H5.3l12.5 15.9z"/></svg>',
+      instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.4" y="3.4" width="17.2" height="17.2" rx="4.6"/><circle cx="12" cy="12" r="4"/><circle cx="17.1" cy="6.9" r="1.05" fill="currentColor" stroke="none"/></svg>',
+      telegram: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3c.4-1.1-.7-2-1.7-1.6L2.9 9.9c-1 .4-1 1.8.1 2.1l4.9 1.5 1.9 5.7c.3 1 1.5 1.1 2 .3l2.6-3.4 4.7 3.5c.8.6 1.9.1 2.1-.9l2.7-14.4zM8.6 13.2l9.5-6.7-7.8 7.4-.3 3.1-1.4-3.8z"/></svg>'
+    };
+
+    const SOCIALS = [
+      { href: 'https://x.com/stasi_ct', label: 'X: @stasi_ct', icon: ICONS.x },
+      { href: 'https://www.instagram.com/stasi.ct', label: 'Instagram: @stasi.ct', icon: ICONS.instagram },
+      { href: 'https://t.me/+SVN01jeYiEI0MmI8', label: 'Telegram: canal de subscriptors de la Confederació Catalana', icon: ICONS.telegram },
+      { href: 'https://proton.me/mail', label: 'Correu: crea o obre Proton Mail per escriure a registre@consellestat.cat', icon: ICONS.mail }
+    ];
+
+    const panelTitle = document.getElementById('submenu-title');
+    const panelContent = document.getElementById('submenu-content');
+    const panelStatus = document.getElementById('submenu-status');
+    const keys = document.querySelectorAll('.menu-key');
+
+    function text(tag, className, content) {
+      const el = document.createElement(tag);
+      el.className = className;
+      el.textContent = content;
+      return el;
+    }
+
+    function buildContact() {
+      const wrap = document.createElement('div');
+      wrap.className = 'contact-panel';
+      wrap.append(text('p', 'contact-lead',
+        "Per a consultes, sol·licituds d'accés a la informació o qualsevol comunicació oficial, adreça't a la bústia del Consell d'Estat."));
+
+      const mail = document.createElement('a');
+      mail.className = 'contact-mail';
+      mail.href = 'mailto:registre@consellestat.cat?subject=' + encodeURIComponent("Consulta al Consell d'Estat");
+      mail.innerHTML = ICONS.mail + '<span>registre@consellestat.cat</span>';
+      wrap.append(mail);
+
+      const note = document.createElement('p');
+      note.className = 'contact-note';
+      note.innerHTML = "S'obre el client de correu del dispositiu. Si no en tens cap, crea un compte gratuït a " +
+        '<a href="https://proton.me/mail" target="_blank" rel="noopener noreferrer">Proton Mail</a> ' +
+        "i envia el missatge des d'allà.";
+      wrap.append(note);
+
+      const row = document.createElement('div');
+      row.className = 'social-row';
+      SOCIALS.forEach(item => {
+        const a = document.createElement('a');
+        a.className = 'social-link';
+        a.href = item.href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.setAttribute('aria-label', item.label);
+        a.title = item.label;
+        a.innerHTML = item.icon;
+        row.append(a);
+      });
+      wrap.append(row);
+      return wrap;
+    }
+
+    let openDetail = null;
+
+    function clearDetail() {
+      document.querySelectorAll('[data-detail], .submenu-detail').forEach(el => el.remove());
+      openDetail = null;
+    }
+
+    function showDetail(name) {
+      const entry = DETAILS[name];
+      if (!entry) return;
+      if (openDetail === name) {
+        clearDetail();
+        panelStatus.textContent = 'NODE CENTRAL · stasi.gov.ct';
+        return;
+      }
+      clearDetail();
+      openDetail = name;
+      const wrap = document.createElement('div');
+      wrap.className = 'submenu-intro';
+      wrap.dataset.detail = '1';
+      wrap.append(text('h3', 'submenu-intro-title', entry.title));
+      if (entry.lead) wrap.append(text('p', 'submenu-intro-text', entry.lead));
+      (entry.text || []).forEach(p => wrap.append(text('p', 'submenu-intro-text', p)));
+      if (entry.bullets && entry.bullets.length) {
+        const list = document.createElement('ul');
+        list.className = 'submenu-intro-list';
+        entry.bullets.forEach(b => list.append(text('li', '', b)));
+        wrap.append(list);
+      }
+      panelContent.append(wrap);
+      panelStatus.textContent = '› ' + name + ' — secció oberta. Torna-hi a clicar per tancar.';
+      wrap.scrollIntoView({ block: 'nearest' });
+    }
+
+    function showInfrastructure() {
+      clearDetail();
+      const detail = document.createElement('div');
+      detail.className = 'submenu-detail';
+      detail.append(text('p', 'submenu-detail-title', 'INFRAESTRUCTURA · TELEMETRIA EN TEMPS REAL — NODES CATALUNYA'));
+      TELEMETRY.forEach(([line, tone]) => detail.append(text('p', 'submenu-detail-line is-' + tone, line)));
+      panelContent.append(detail);
+      panelStatus.textContent = '› Infraestructura — nodes operatius.';
+    }
+
+    function showSection(key) {
+      const section = SECTIONS[key];
+      panelTitle.textContent = section.title;
+      panelContent.textContent = '';
+      openDetail = null;
+      panelStatus.textContent = 'NODE CENTRAL · stasi.gov.ct';
+
+      if (section.intro) {
+        const intro = document.createElement('div');
+        intro.className = 'submenu-intro';
+        intro.append(text('h3', 'submenu-intro-title', section.intro.heading));
+        intro.append(text('p', 'submenu-intro-text', section.intro.text));
+        if (section.intro.bullets && section.intro.bullets.length) {
+          const bullets = document.createElement('ul');
+          bullets.className = 'submenu-intro-list';
+          section.intro.bullets.forEach(item => bullets.append(text('li', '', item)));
+          intro.append(bullets);
+        }
+        panelContent.append(intro);
+      }
+
+      if (section.group) {
+        panelContent.append(text('p', 'submenu-group', section.group));
+      }
+
+      if (section.items && section.items.length) {
+        const list = document.createElement('ul');
+        list.className = 'submenu-list';
+        for (const name of section.items) {
+          const item = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = name;
+          button.addEventListener('click', () => {
+            if (name === 'Infraestructura') { showInfrastructure(); return; }
+            showDetail(name);
+          });
+          item.append(button);
+          list.append(item);
+        }
+        panelContent.append(list);
+      } else if (section.contact) {
+        panelContent.append(buildContact());
+      } else if (!section.intro) {
+        panelContent.append(text('p', 'submenu-empty', 'Selecciona un apartat per desplegar-ne les seccions.'));
+      }
+    }
+
+    keys.forEach(key => {
+      key.addEventListener('click', () => {
+        const id = key.dataset.menu;
+        if (id === 'inici') { location.href = 'index.html?boot=0'; return; }
+        keys.forEach(other => other.classList.toggle('active', other === key));
+        showSection(id);
+      });
+    });
+  </script>
+</body>
+</html>

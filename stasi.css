@@ -1,0 +1,453 @@
+/* ==========================================================================
+   STASI — estils compartits per index.html i adjustment-letter.html
+   ========================================================================== */
+
+:root {
+  --bg-deep: #020917;
+  --cyan-glow: #00e5ff;
+  --blue-bright: #2997ff;
+  --glass-bg: rgba(4, 18, 42, 0.9);
+  --glass-border: rgba(0, 229, 255, 0.45);
+  --text-main: #e6f4ff;
+  --text-muted: #8ab4f8;
+  /* Radi de l'òrbita de les esferes al voltant de l'emblema */
+  --orbit: clamp(190px, 23vmin, 250px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-user-select: none; user-select: none; }
+
+body, html { width: 100%; height: 100%; overflow: hidden; background: var(--bg-deep); color: var(--text-main); }
+/* Els camps de formulari sí que han de poder-se editar i seleccionar */
+input, textarea, select { -webkit-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; }
+
+/* Mode incrustat (?embed=1) */
+body.embedded .gov-browser-bar,
+body.embedded .footer-note { display: none; }
+body.embedded .stage { height: 100vh; margin-top: 0; }
+
+/* Fons: cascada matriu */
+#matrix-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+
+/* Barra superior emmascarada (stasi.gov.ct) */
+.gov-browser-bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 44px;
+  background: rgba(2, 11, 28, 0.95); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--glass-border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 18px; z-index: 50; box-shadow: 0 4px 20px rgba(0,0,0,0.7);
+}
+.window-dots { display: flex; align-items: center; gap: 8px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; background: #1e3a5f; border: 1px solid rgba(0,229,255,0.3); }
+.dot.active { background: var(--cyan-glow); box-shadow: 0 0 8px var(--cyan-glow); }
+.fake-url-box {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(0, 30, 68, 0.8); border: 1px solid rgba(0, 229, 255, 0.45);
+  border-radius: 20px; padding: 5px 22px; font-family: Consolas, monospace; font-size: 0.92rem;
+}
+.url-domain { color: var(--cyan-glow); font-weight: 700; }
+.lock-icon { color: #00ffaa; }
+.status-badge {
+  font-size: 0.75rem; font-family: Consolas, monospace; color: var(--cyan-glow);
+  border: 1px solid rgba(0,229,255,0.35); padding: 3px 10px; border-radius: 4px; background: rgba(0,229,255,0.08);
+}
+.bar-actions { display: flex; align-items: center; gap: 10px; }
+#btn-tancar-sessio {
+  height: 24px;
+  padding: 0 10px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: #888888;
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+#btn-tancar-sessio:hover {
+  color: #ff5252;
+  border-color: rgba(255, 82, 82, 0.5);
+  background-color: rgba(255, 82, 82, 0.08);
+}
+
+/* Escenari central */
+.stage {
+  position: relative; width: 100%; height: calc(100vh - 44px); margin-top: 44px;
+  z-index: 10; display: flex; align-items: center; justify-content: center;
+}
+
+/* Emblema federal: fix al centre, amb un vaivé de translació */
+.core-emblem {
+  width: 265px; height: 265px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  user-select: none; cursor: pointer;
+  animation: driftEmblem 17.14s linear infinite;
+}
+.core-emblem-logo {
+  width: 100%; height: 100%; display: block; object-fit: contain;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 18px rgba(0,229,255,0.45));
+  animation: pulseCore 4s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes pulseCore {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+@keyframes driftEmblem {
+  0%   { transform: translate(0, -8px); }
+  25%  { transform: translate(8px, 0); }
+  50%  { transform: translate(0, 8px); }
+  75%  { transform: translate(-8px, 0); }
+  100% { transform: translate(0, -8px); }
+}
+
+/* Esferes itinerants al voltant de l'emblema */
+.floating-node {
+  position: absolute; width: 96px; height: 96px; border-radius: 50%;
+  margin-left: -48px; margin-top: -48px;
+  background: radial-gradient(circle at 34% 28%, rgba(0,229,255,0.32) 0%, rgba(4,22,52,0.92) 64%);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--glass-border);
+  color: #fff; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.25s ease;
+  box-shadow: 0 8px 26px rgba(0,0,0,0.7), inset 0 0 18px rgba(0,229,255,0.22);
+}
+.floating-node:hover {
+  background: radial-gradient(circle at 34% 28%, rgba(0,229,255,0.55) 0%, rgba(0,85,170,0.95) 70%);
+  border-color: #fff;
+  transform: translateY(-5px) scale(1.06) !important; box-shadow: 0 0 28px rgba(0,229,255,0.7);
+}
+.sphere-icon {
+  width: 36px; height: 36px; color: #e6f4ff;
+  filter: drop-shadow(0 0 7px rgba(0,229,255,0.65));
+  pointer-events: none;
+}
+/* Etiqueta flotant compartida: nom de l'esfera i botó TORNAR */
+.sphere-label,
+.dot-label {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  padding: 3px 9px; white-space: nowrap;
+  font-size: 0.6rem; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
+  color: var(--cyan-glow); background: rgba(2,12,30,0.92);
+  border: 1px solid var(--glass-border); border-radius: 999px;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+}
+.floating-node:hover .sphere-label,
+.floating-node:focus .sphere-label,
+.floating-node:active .sphere-label,
+.dot-return:hover .dot-label,
+.dot-return:focus .dot-label { opacity: 1; }
+.info-dot {
+  position: absolute; top: -4px; right: -4px;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--cyan-glow); color: #020917;
+  font-family: Georgia, 'Times New Roman', serif; font-style: italic;
+  font-weight: 800; font-size: 0.8rem; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 12px rgba(0,229,255,0.9); cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.info-dot:hover { transform: scale(1.18); box-shadow: 0 0 18px rgba(0,229,255,1); }
+
+.node-1 { left: 50%; top: calc(50% - var(--orbit)); animation: floatA 6s ease-in-out infinite; }
+.node-2 { left: calc(50% + var(--orbit)); top: 50%; animation: floatB 7s ease-in-out infinite; }
+.node-3 { left: 50%; top: calc(50% + var(--orbit)); animation: floatB 6.5s ease-in-out infinite; }
+.node-4 { left: calc(50% - var(--orbit)); top: 50%; animation: floatA 7.5s ease-in-out infinite; }
+@keyframes floatA { 0%, 100% { transform: translate(0,0); } 50% { transform: translate(8px,-12px); } }
+@keyframes floatB { 0%, 100% { transform: translate(0,0); } 50% { transform: translate(-10px,10px); } }
+
+/* Finestres modals: adossades a l'esquerra, sense arribar a les esferes */
+.modal-window {
+  position: fixed; top: 50%; left: 18px; transform: translateY(-50%);
+  width: min(30vw, calc(50vw - var(--orbit) - 80px));
+  max-height: 82vh; background: var(--glass-bg);
+  backdrop-filter: blur(18px); border: 1px solid var(--cyan-glow); border-radius: 12px;
+  box-shadow: 0 0 50px rgba(0,140,255,0.5); z-index: 100; display: none; flex-direction: column; overflow: hidden;
+}
+.modal-window.open { display: flex; }
+/* Les finestres retirades de la navegació (p. ex. lliure.link) no s'obren mai. */
+.modal-window[hidden] { display: none !important; }
+.modal-header {
+  background: rgba(0, 45, 105, 0.94); padding: 12px 18px; border-bottom: 1px solid var(--glass-border);
+  display: flex; justify-content: space-between; align-items: center; cursor: move; user-select: none;
+}
+.modal-header h2 { font-size: 0.95rem; font-family: Consolas, monospace; color: var(--cyan-glow); }
+.close-btn {
+  background: rgba(255,60,90,0.25); border: 1px solid rgba(255,90,110,0.7); color: #fff;
+  width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-weight: bold;
+}
+.close-btn:hover { background: rgba(255,60,90,0.85); }
+.modal-body { padding: 22px; overflow-y: auto; line-height: 1.6; }
+
+/* Carpeta lliure.link */
+.folder-tabs { display: flex; gap: 10px; margin-bottom: 16px; border-bottom: 1px solid rgba(0,229,255,0.25); padding-bottom: 10px; }
+.tab-btn { background: rgba(0,40,90,0.55); border: 1px solid rgba(0,229,255,0.3); color: var(--text-muted); padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+.tab-btn.active { background: var(--blue-bright); color: #fff; border-color: #fff; }
+.digi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.tariff-card { background: rgba(2,24,58,0.88); border: 1px solid rgba(41,151,255,0.4); border-radius: 10px; padding: 14px; cursor: pointer; transition: 0.2s; }
+.tariff-card.selected { border: 2px solid var(--cyan-glow); background: rgba(0,85,170,0.5); box-shadow: 0 0 16px rgba(0,229,255,0.3); }
+.price-tag { font-size: 1.6rem; font-weight: 800; color: var(--cyan-glow); margin: 4px 0; }
+.price-tag span { font-size: 0.85rem; color: var(--text-muted); font-weight: 400; }
+.summary-bar { margin-top: 16px; padding: 15px; background: rgba(0,35,80,0.92); border: 1px solid var(--cyan-glow); border-radius: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.cta-btn { background: linear-gradient(90deg, #0077ff, #00d4ff); border: none; color: #020917; font-weight: 800; padding: 11px 20px; border-radius: 8px; cursor: pointer; font-size: 0.92rem; text-decoration: none; display: inline-block; }
+.cta-btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+.input-row { display: flex; gap: 10px; margin-top: 12px; }
+.input-row input, .input-row select { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid rgba(0,229,255,0.4); background: rgba(2,12,30,0.9); color: #fff; }
+
+.footer-note { position: fixed; bottom: 10px; right: 16px; font-family: Consolas, monospace; font-size: 0.72rem; color: rgba(138,180,248,0.7); z-index: 20; }
+
+/* Avís de contingut protegit (mode anti-captures) */
+.capture-shield {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; padding: 24px; text-align: center;
+  background: #000; color: #fff; cursor: pointer;
+}
+.capture-shield[hidden] { display: none; }
+.capture-shield svg { width: clamp(60px, 10vmin, 92px); height: auto; stroke: #fff; }
+.capture-shield p {
+  max-width: 620px; font-family: Consolas, monospace; font-weight: 800;
+  font-size: clamp(0.78rem, 1.7vw, 1rem); line-height: 1.7; letter-spacing: 0.14em;
+}
+.capture-shield small {
+  font-family: Consolas, monospace; font-size: 0.58rem;
+  letter-spacing: 0.22em; color: #7d7d7d;
+}
+
+/* ==========================================================================
+   Carta d'ajustament: requadre fluid, emblema al mig i botons verticals
+   ========================================================================== */
+.letter-stage {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: flex-start; gap: clamp(10px, 1.8vh, 20px);
+  padding: clamp(10px, 2vh, 22px) clamp(10px, 2vw, 24px) clamp(26px, 4vh, 44px);
+  overflow-y: auto;
+}
+.letter-frame {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(300px, 34vw, 560px); max-width: 100%;
+  height: min(34vh, 430px); min-height: 300px;
+  margin: 0;
+  padding: clamp(12px, 1.8vh, 20px) clamp(14px, 2vw, 26px);
+  display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 14px);
+  background: #04122a;
+  border: 1px solid var(--glass-border); border-radius: 14px;
+  box-shadow: 0 0 46px rgba(0, 120, 255, 0.32);
+}
+.letter-frame::before {
+  content: ''; position: absolute; inset: 6px; pointer-events: none;
+  border: 1px solid rgba(0, 229, 255, 0.14); border-radius: 10px;
+}
+.letter-head { flex: 0 0 auto; text-align: center; }
+.letter-kicker {
+  font-family: Consolas, monospace; font-size: 0.56rem;
+  letter-spacing: 0.28em; text-transform: uppercase; color: var(--text-muted);
+}
+.letter-title {
+  margin-top: 5px;
+  font-family: Consolas, monospace; font-size: clamp(0.72rem, 1.2vw, 0.9rem);
+  letter-spacing: 0.16em; font-weight: 400;
+  text-transform: uppercase; color: var(--text-main);
+}
+
+/* Tres botons verticals a cada costat de l'emblema */
+.letter-console {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+  gap: clamp(16px, 4vw, 56px);
+}
+.letter-menu {
+  display: flex; flex-direction: column; align-items: center;
+  gap: clamp(12px, 2.2vh, 22px);
+}
+.menu-slot { position: relative; display: flex; justify-content: center; }
+.menu-key {
+  width: clamp(34px, 4.8vh, 46px); aspect-ratio: 1; padding: 0;
+  display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+  color: #e6f4ff;
+  background: radial-gradient(circle at 34% 28%, rgba(0, 229, 255, 0.24) 0%, rgba(4, 22, 52, 0.94) 66%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 0 16px rgba(0, 229, 255, 0.18);
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.menu-key svg { width: 45%; height: 45%; }
+.menu-key:hover, .menu-key:focus-visible {
+  color: #fff; border-color: #fff; transform: translateY(-2px);
+  box-shadow: 0 0 22px rgba(0, 229, 255, 0.6), inset 0 0 16px rgba(0, 229, 255, 0.3);
+}
+.menu-key.active {
+  color: #02101f; background: var(--cyan-glow); border-color: #fff;
+  box-shadow: 0 0 22px rgba(0, 229, 255, 0.65);
+}
+/* Etiqueta absoluta sota el botó, com les esferes de l'inici */
+.menu-tip {
+  position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%);
+  z-index: 6; padding: 3px 9px; max-width: 46vw; white-space: nowrap;
+  font-family: Consolas, monospace; font-size: 0.56rem; font-weight: 800;
+  letter-spacing: 0.06em; text-transform: uppercase; text-align: center;
+  color: var(--cyan-glow); background: rgba(2, 12, 30, 0.97);
+  border: 1px solid var(--glass-border); border-radius: 999px;
+  opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
+}
+.menu-slot:hover .menu-tip,
+.menu-slot:focus-within .menu-tip,
+.menu-slot:active .menu-tip { opacity: 1; }
+
+.letter-emblem {
+  flex: 0 0 auto;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.letter-emblem img {
+  width: clamp(96px, 18vh, 180px); aspect-ratio: 1; object-fit: contain; padding: 6%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #004aad, #01142c 74%);
+  border: 2px solid var(--cyan-glow);
+  box-shadow: 0 0 40px rgba(0, 74, 173, 0.85), inset 0 0 26px rgba(0, 0, 0, 0.45);
+  filter: drop-shadow(0 0 14px rgba(0, 229, 255, 0.45));
+}
+.letter-emblem p {
+  font-family: Consolas, monospace; font-size: 0.52rem;
+  letter-spacing: 0.22em; color: rgba(138, 180, 248, 0.72);
+}
+
+/* Panell de seccions, desplegat a sota del requadre */
+.letter-section {
+  flex: 0 0 auto;
+  width: min(100%, 900px);
+  display: flex; flex-direction: column; gap: 8px;
+  padding: clamp(12px, 1.8vh, 18px) clamp(14px, 2vw, 20px);
+  background: rgba(4, 18, 42, 0.92);
+  border: 1px solid var(--glass-border); border-radius: 12px;
+  box-shadow: 0 0 30px rgba(0, 110, 255, 0.22);
+}
+.letter-section-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+}
+#submenu-title {
+  font-family: Consolas, monospace; font-size: 0.66rem;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--cyan-glow);
+}
+#submenu-status {
+  font-family: Consolas, monospace; font-size: 0.56rem;
+  line-height: 1.5; text-align: right; color: rgba(138, 180, 248, 0.75);
+}
+.letter-section-body { min-height: 56px; }
+.submenu-group {
+  padding-bottom: 7px; margin-bottom: 7px;
+  border-bottom: 1px dashed rgba(0, 229, 255, 0.18);
+  font-family: Consolas, monospace; font-size: 0.58rem;
+  letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted);
+}
+.submenu-list {
+  list-style: none; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 5px;
+}
+.submenu-list button {
+  width: 100%; padding: 7px 9px; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: rgba(2, 16, 38, 0.7); border: 1px solid rgba(0, 229, 255, 0.16);
+  color: var(--text-main); font-size: 0.78rem; text-align: left;
+}
+.submenu-list button::after { content: '›'; color: var(--cyan-glow); font-weight: 700; }
+.submenu-list button:hover {
+  background: rgba(0, 229, 255, 0.12); border-color: var(--cyan-glow); color: #fff;
+}
+.submenu-empty { font-size: 0.78rem; line-height: 1.6; color: var(--text-muted); }
+
+/* Informació de l'agència, traslladada des del modal de l'inici */
+.submenu-intro { margin-bottom: 12px; }
+.submenu-intro-title {
+  margin-bottom: 7px; font-size: 0.9rem; line-height: 1.4;
+  color: var(--cyan-glow);
+}
+.submenu-intro-text { font-size: 0.8rem; line-height: 1.65; color: var(--text-main); }
+.submenu-intro-list { margin: 8px 0 0 18px; font-size: 0.78rem; line-height: 1.6; color: var(--text-muted); }
+
+/* Detall desplegat dins del panell (p. ex. Infraestructura) */
+.submenu-detail {
+  margin-top: 12px; padding: 12px 14px;
+  background: rgba(2, 12, 30, 0.82);
+  border: 1px solid rgba(0, 229, 255, 0.22); border-radius: 8px;
+  font-family: Consolas, monospace; font-size: 0.74rem; line-height: 1.7;
+}
+.submenu-detail-title {
+  margin-bottom: 6px; font-size: 0.62rem; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--cyan-glow);
+}
+.submenu-detail-line.is-ok { color: #00ffaa; }
+.submenu-detail-line.is-info { color: var(--cyan-glow); }
+
+/* Contacta-hi: bústia, Proton i xarxes petites */
+.contact-panel { display: flex; flex-direction: column; gap: 12px; }
+.contact-lead { font-size: 0.8rem; line-height: 1.6; color: var(--text-muted); }
+.contact-mail {
+  display: inline-flex; align-items: center; gap: 10px; align-self: flex-start;
+  padding: 10px 16px; border-radius: 8px; text-decoration: none;
+  background: rgba(0, 229, 255, 0.12); border: 1px solid var(--cyan-glow);
+  color: #fff; font-family: Consolas, monospace; font-size: 0.88rem;
+}
+.contact-mail svg { width: 18px; height: 18px; color: var(--cyan-glow); }
+.contact-mail:hover { background: rgba(0, 229, 255, 0.22); }
+.contact-note { font-size: 0.72rem; line-height: 1.6; color: rgba(138, 180, 248, 0.82); }
+.contact-note a { color: var(--cyan-glow); }
+.social-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.social-link {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; text-decoration: none;
+  color: var(--text-main); background: rgba(2, 20, 44, 0.9);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+.social-link svg { width: 13px; height: 13px; display: block; }
+.social-link:hover { color: #02101f; background: var(--cyan-glow); border-color: #fff; }
+
+/* Quart punt semàfor: tornar a l'inici */
+.dot-return {
+  position: relative; width: 20px; height: 20px;
+  border-radius: 50%; border: 1px solid rgba(0,229,255,0.55);
+  background: rgba(0,229,255,0.14); color: var(--cyan-glow);
+  display: flex; align-items: center; justify-content: center;
+  padding: 0; cursor: pointer; text-decoration: none;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.dot-return:hover { background: rgba(0,229,255,0.35); box-shadow: 0 0 12px rgba(0,229,255,0.8); }
+.dot-return svg { width: 12px; height: 12px; }
+
+@media (max-width: 1024px) {
+  .modal-window { left: 12px; right: 12px; width: auto; }
+}
+
+@media (max-width: 768px) {
+  .floating-node { position: static; margin: 8px; width: 84px; height: 84px; }
+  .stage:not(.letter-stage) {
+    flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: center;
+    gap: 6px; overflow-y: auto; padding: 20px 0;
+  }
+  .core-emblem { width: 185px; height: 185px; margin-bottom: 14px; }
+}
+
+/* Pantalles estretes: mateixa disposició 3 + 3, més compacta */
+@media (max-width: 560px) {
+  .letter-frame { width: 100%; }
+  .letter-console { gap: 16px; }
+  .letter-emblem img { width: clamp(96px, 26vw, 130px); }
+  .letter-menu { gap: 10px; }
+  .menu-tip { font-size: 0.5rem; padding: 2px 7px; }
+}
+
+/* Barra superior estreta: el distintiu decoratiu cedeix el lloc al botó de sessió */
+@media (max-width: 720px) {
+  .gov-browser-bar { padding: 0 12px; gap: 8px; }
+  .status-badge { display: none; }
+  .fake-url-box { padding: 5px 12px; font-size: 0.78rem; }
+  #btn-tancar-sessio { padding: 0 7px; font-size: 0.64rem; letter-spacing: 0.04em; }
+}

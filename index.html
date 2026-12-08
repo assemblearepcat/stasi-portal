@@ -4,397 +4,396 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>STASI | Serveis Telemàtics d'Anàlisi i Seguretat de la Informació</title>
-  <style>
-    :root {
-      --bg-deep: #020917;
-      --blue-core: #004b93;
-      --cyan-glow: #00e5ff;
-      --blue-bright: #2997ff;
-      --glass-bg: rgba(4, 18, 42, 0.88);
-      --glass-border: rgba(0, 229, 255, 0.45);
-      --text-main: #e6f4ff;
-      --text-muted: #8ab4f8;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    }
-
-    body, html {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: var(--bg-deep);
-      color: var(--text-main);
-    }
-
-    /* 1. FONS MATRIX BLAU EN CASCADA */
-    #matrix-canvas {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      display: block;
-    }
-
-    /* 2. BARRA SUPERIOR EMMASCARADA (https://stasi.gov.ct) */
-    .gov-browser-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 44px;
-      background: rgba(2, 11, 28, 0.94);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--glass-border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 18px;
-      z-index: 50;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
-    }
-
-    .window-dots {
-      display: flex;
-      gap: 8px;
-    }
-
-    .dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: #1e3a5f;
-      border: 1px solid rgba(0, 229, 255, 0.3);
-    }
-
-    .dot.active {
-      background: var(--cyan-glow);
-      box-shadow: 0 0 8px var(--cyan-glow);
-    }
-
-    .fake-url-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(0, 30, 68, 0.8);
-      border: 1px solid rgba(0, 229, 255, 0.45);
-      border-radius: 20px;
-      padding: 5px 22px;
-      font-family: 'Consolas', monospace;
-      font-size: 0.92rem;
-      color: #ffffff;
-      box-shadow: inset 0 0 12px rgba(0, 229, 255, 0.15);
-    }
-
-    .lock-icon {
-      color: #00ffaa;
-    }
-
-    .url-domain {
-      color: var(--cyan-glow);
-      font-weight: 700;
-    }
-
-    .status-badge {
-      font-size: 0.75rem;
-      font-family: 'Consolas', monospace;
-      color: var(--cyan-glow);
-      border: 1px solid rgba(0, 229, 255, 0.35);
-      padding: 3px 10px;
-      border-radius: 4px;
-      background: rgba(0, 229, 255, 0.08);
-    }
-
-    /* 3. ESCENARI CENTRAL I EMBLEMA */
-    .stage {
-      position: relative;
-      width: 100%;
-      height: calc(100vh - 44px);
-      margin-top: 44px;
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .core-emblem {
-      position: relative;
-      width: 260px;
-      height: 260px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(0, 75, 147, 0.85) 0%, rgba(2, 12, 32, 0.95) 78%);
-      border: 2px solid var(--cyan-glow);
-      box-shadow: 0 0 40px rgba(0, 229, 255, 0.4), inset 0 0 25px rgba(0, 229, 255, 0.25);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-      animation: pulseCore 4s ease-in-out infinite;
-      user-select: none;
-    }
-
-    @keyframes pulseCore {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 32px rgba(0, 229, 255, 0.35); }
-      50% { transform: scale(1.03); box-shadow: 0 0 55px rgba(0, 229, 255, 0.65); }
-    }
-
-    /* 4. BOTONS DESLOCALITZATS FLOTANTS */
-    .floating-node {
-      position: absolute;
-      background: rgba(4, 22, 52, 0.84);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--glass-border);
-      border-left: 4px solid var(--cyan-glow);
-      color: #fff;
-      padding: 14px 20px;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: all 0.25s ease;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 15px rgba(0, 229, 255, 0.15);
-      text-align: left;
-      min-width: 220px;
-    }
-
-    .floating-node:hover {
-      background: rgba(0, 85, 170, 0.92);
-      border-color: #fff;
-      transform: translateY(-5px) scale(1.04) !important;
-      box-shadow: 0 0 28px rgba(0, 229, 255, 0.7);
-    }
-
-    .node-tag {
-      display: block;
-      font-family: 'Consolas', monospace;
-      font-size: 0.7rem;
-      color: var(--cyan-glow);
-      margin-bottom: 4px;
-    }
-
-    .node-title {
-      font-size: 1rem;
-      font-weight: 700;
-    }
-
-    .node-1 { top: 14%; left: 11%; animation: floatA 6s ease-in-out infinite; }
-    .node-2 { top: 16%; right: 11%; animation: floatB 7s ease-in-out infinite; }
-    .node-3 { bottom: 16%; left: 13%; animation: floatB 6.5s ease-in-out infinite; }
-    .node-4 { bottom: 14%; right: 12%; animation: floatA 7.5s ease-in-out infinite; }
-
-    @keyframes floatA {
-      0%, 100% { transform: translate(0, 0); }
-      50% { transform: translate(8px, -12px); }
-    }
-
-    @keyframes floatB {
-      0%, 100% { transform: translate(0, 0); }
-      50% { transform: translate(-10px, 10px); }
-    }
-
-    /* 5. FINESTRES MODALS EMERGENTS */
-    .modal-window {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%) scale(0.95);
-      width: 92%;
-      max-width: 780px;
-      max-height: 82vh;
-      background: var(--glass-bg);
-      backdrop-filter: blur(18px);
-      border: 1px solid var(--cyan-glow);
-      border-radius: 12px;
-      box-shadow: 0 0 50px rgba(0, 140, 255, 0.5);
-      z-index: 100;
-      display: none;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .modal-window.open {
-      display: flex;
-      transform: translate(-50%, -50%) scale(1);
-    }
-
-    .modal-header {
-      background: rgba(0, 45, 105, 0.92);
-      padding: 12px 18px;
-      border-bottom: 1px solid var(--glass-border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: move;
-      user-select: none;
-    }
-
-    .modal-header h2 {
-      font-size: 0.95rem;
-      font-family: 'Consolas', monospace;
-      color: var(--cyan-glow);
-    }
-
-    .close-btn {
-      background: rgba(255, 60, 90, 0.25);
-      border: 1px solid rgba(255, 90, 110, 0.7);
-      color: #fff;
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: bold;
-    }
-
-    .close-btn:hover {
-      background: rgba(255, 60, 90, 0.85);
-    }
-
-    .modal-body {
-      padding: 22px;
-      overflow-y: auto;
-      line-height: 1.6;
-    }
-
-    /* 6. CARPETA INTERNA LLIURE.LINK (ESTIL DIGI) */
-    .folder-tabs {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid rgba(0, 229, 255, 0.25);
-      padding-bottom: 10px;
-    }
-
-    .tab-btn {
-      background: rgba(0, 40, 90, 0.55);
-      border: 1px solid rgba(0, 229, 255, 0.3);
-      color: var(--text-muted);
-      padding: 8px 16px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    .tab-btn.active {
-      background: var(--blue-bright);
-      color: #fff;
-      border-color: #fff;
-    }
-
-    .digi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
-      gap: 12px;
-      margin: 12px 0;
-    }
-
-    .tariff-card {
-      background: rgba(2, 24, 58, 0.88);
-      border: 1px solid rgba(41, 151, 255, 0.4);
-      border-radius: 10px;
-      padding: 14px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-
-    .tariff-card.selected {
-      border: 2px solid var(--cyan-glow);
-      background: rgba(0, 85, 170, 0.5);
-      box-shadow: 0 0 16px rgba(0, 229, 255, 0.3);
-    }
-
-    .price-tag {
-      font-size: 1.65rem;
-      font-weight: 800;
-      color: var(--cyan-glow);
-      margin: 4px 0;
-    }
-
-    .price-tag span {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      font-weight: 400;
-    }
-
-    .summary-bar {
-      margin-top: 16px;
-      padding: 15px;
-      background: rgba(0, 35, 80, 0.92);
-      border: 1px solid var(--cyan-glow);
-      border-radius: 10px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .cta-btn {
-      background: linear-gradient(90deg, #0077ff, #00d4ff);
-      border: none;
-      color: #020917;
-      font-weight: 800;
-      padding: 11px 20px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.92rem;
-    }
-
-    .input-row {
-      display: flex;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .input-row input, .input-row select {
-      flex: 1;
-      padding: 10px;
-      border-radius: 6px;
-      border: 1px solid rgba(0, 229, 255, 0.4);
-      background: rgba(2, 12, 30, 0.9);
-      color: #fff;
-    }
-
-    .footer-note {
-      position: fixed;
-      bottom: 10px;
-      right: 16px;
-      font-family: 'Consolas', monospace;
-      font-size: 0.72rem;
-      color: rgba(138, 180, 248, 0.7);
-      z-index: 20;
-    }
-
-    @media (max-width: 768px) {
-      .floating-node { position: static; margin: 8px; width: 88%; }
-      .stage { flex-direction: column; overflow-y: auto; padding: 20px 0; }
-      .core-emblem { width: 190px; height: 190px; margin-bottom: 14px; }
-    }
-  </style>
+  <script>
+    /* El control d'accés del node 0 s'aplica a cada càrrega: no es pot
+       arribar al contingut sense verificar l'usuari de Telegram. Només
+       s'omet en desenvolupament local (?boot=0 a localhost). */
+    try {
+      const params = new URLSearchParams(location.search);
+      const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+      if (local && params.get('boot') === '0') {
+        document.documentElement.classList.add('boot-skip');
+      }
+      /* ?boot=0 és un salt d'un sol ús: en treiem el paràmetre perquè
+         recarregar la pàgina torni a mostrar la inicialització. */
+      if (params.has('boot')) {
+        params.delete('boot');
+        const query = params.toString();
+        history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="stasi.css?v=11" />
+  <link rel="stylesheet" href="stasi-boot.css?v=16" />
+  <noscript><style>#boot-screen { display: none; }</style></noscript>
 </head>
 <body>
-
   <canvas id="matrix-canvas"></canvas>
 
+  <!-- Inicialització estil joc de rol: dos requadres superiors, emblema i barra -->
+  <div id="boot-screen" class="boot-screen" role="dialog" aria-modal="true" aria-label="Inicialització del node central">
+    <div class="boot-hud">
+      <div class="boot-frame">
+        <p class="boot-frame-label">Càrrega del node central</p>
+        <div class="boot-bar" id="boot-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="boot-bar-fill" id="boot-fill"></span>
+        </div>
+        <p class="boot-readout"><span>stasi.gov.ct</span><span><span id="boot-pct">0,0</span> %</span></p>
+      </div>
+      <div class="boot-hud-title">CONSELL D'ESTAT<br><span>CONFEDERACIÓ CATALANA</span></div>
+      <div class="boot-frame boot-telemetry">
+        <div class="boot-tel-row"><span>Hora oficial · UTC+00:00</span><b id="boot-clock">--:--:--</b></div>
+        <div class="boot-tel-row"><span>Coordenades</span><b id="boot-coords">···</b></div>
+        <div class="boot-tel-row"><span>IP d'origen</span><b id="boot-ip">···</b></div>
+        <div class="boot-tel-row"><span>Proveïdor d'accés</span><b id="boot-prov">···</b></div>
+        <div class="boot-tel-row"><span>Ubicació</span><b id="boot-place">···</b></div>
+        <p class="boot-tel-note">HORA DE LA CONFEDERACIÓ CATALANA</p>
+      </div>
+    </div>
+
+    <div class="boot-core">
+      <div class="boot-emblem">
+        <img src="Matriu-logo.webp?v=10" alt="Símbol del Consell d'Estat de la Confederació Catalana" />
+      </div>
+      <h1 class="boot-title">CONSELL D'ESTAT</h1>
+      <p class="boot-sub">CONFEDERACIÓ CATALANA · TERMINAL SOBIRANA</p>
+      <p class="boot-status" id="boot-status">INICIALITZANT EL SISTEMA…</p>
+    </div>
+
+    <p class="boot-hint">PANTALLA COMPLETA: PRIMER CLIC · [ESC]: TANCAR LA SESSIÓ</p>
+
+    <div class="boot-dialog" id="boot-dialog" hidden>
+      <div class="boot-intents" id="boot-intents" data-intents="4" role="status" aria-live="polite"
+           aria-label="Intents d'accés restants">
+        <span class="boot-intents-cercle" id="boot-intents-cercle">4</span>
+        <span class="boot-intents-marca">INTENTS</span>
+      </div>
+      <div class="boot-dialog-box">
+        <p class="boot-dialog-tag">Sistema llest · Control d'accés</p>
+        <h2>IDENTIFICACIÓ DEL NODE</h2>
+        <p>Verifiqueu la identitat associada al perfil de Telegram</p>
+        <form class="boot-acces" id="boot-acces-form" novalidate>
+          <label for="boot-user">Usuari de Telegram</label>
+          <div class="boot-input">
+            <span aria-hidden="true">@</span>
+            <input id="boot-user" name="usuari" type="text" inputmode="text" autocomplete="username"
+                   autocapitalize="none" spellcheck="false" maxlength="32" placeholder="nom_usuari" required />
+          </div>
+          <button class="boot-bot" id="boot-demanar" type="button">DEMANAR EL CODI AL BOT ↗</button>
+          <p class="boot-sessio" id="boot-sessio"></p>
+          <label for="boot-code">Codi d'accés · sis xifres</label>
+          <div class="boot-input">
+            <input id="boot-code" name="codi" type="text" inputmode="numeric" autocomplete="one-time-code"
+                   pattern="[0-9]{6}" maxlength="6" placeholder="000000" required />
+          </div>
+          <div class="boot-cred">
+            <div class="boot-cred-opt">
+              <label class="boot-check" for="boot-sensetelegram">
+                <input type="checkbox" id="boot-sensetelegram" />
+                <span class="boot-check-oval" aria-hidden="true"></span>
+                <span class="boot-check-text">sense Telegram</span>
+              </label>
+              <select class="boot-select" id="boot-perfil" aria-label="Perfil !user">
+                <option value="">null</option>
+                <option value="ad">ad · admin (4)</option>
+                <option value="fx">fx · funcionari (3)</option>
+                <option value="at">at · autoritzat (2)</option>
+              </select>
+            </div>
+            <div class="boot-cred-grid">
+              <div class="boot-cred-cell boot-cred-dic">
+                <label for="boot-dic">DIC</label>
+                <input id="boot-dic" name="dic" type="text" autocomplete="off" spellcheck="false"
+                       maxlength="20" placeholder="DOCUMENT" />
+              </div>
+              <div class="boot-cred-cell boot-cred-cst">
+                <label for="boot-cst">CST</label>
+                <input id="boot-cst" name="cst" type="text" autocomplete="off" spellcheck="false"
+                       maxlength="16" placeholder="CODI" />
+              </div>
+            </div>
+          </div>
+          <p class="boot-msg" id="boot-msg" role="alert"></p>
+          <button class="boot-continue" id="boot-continue" type="submit">CONTINUAR</button>
+        </form>
+        <p class="boot-alt">Sense compte de Telegram, activeu <strong>sense Telegram</strong> i entreu amb el DIC i el CST registrats. <a href="https://telegram.org/" target="_blank" rel="noopener noreferrer">Descarrega Telegram</a> i inicia-hi sessió.</p>
+      </div>
+    </div>
+  </div>
+
   <header class="gov-browser-bar">
-    <div class="window-dots">
-      <span class="dot active"></span>
-      <span class="dot"></span>
-      <span class="dot"></span>
+    <div class="window-dots"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
+    <div class="fake-url-box"><span class="lock-icon">🔒</span><span>https://<span class="url-domain">stasi.gov.ct</span>/node-central</span></div>
+    <div class="bar-actions">
+      <div class="status-badge">XARXA SOBIRANA · TLS 1.3</div>
+      <button id="btn-tancar-sessio" type="button" title="Revoca la sessió i mostra el terminal del sistema (ESC durant la inicialització)">TANCAR SESSIÓ</button>
     </div>
-
-    <div class="fake-url-box" title="Domini sobirà emmascarat sobre stasi.army">
-      <span class="lock-icon">🔒</span>
-      <span>https://<span class="url-domain">stasi.gov.ct</span>/node-central</span>
-    </div>
-
-    <div class="status-badge">XARXA SOBIRANA · TLS 1.3</div>
   </header>
 
   <main class="stage">
-    <div class="core-emblem">
-      <svg viewBox="0 0 300 300" width="100%" height="100%" xmlns="http://w3.org">
+    <div class="core-emblem" onclick="location.href='adjustment-letter.html'" role="link" tabindex="0"
+         aria-label="Obre la carta d'ajustament"
+         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='adjustment-letter.html';}">
+      <img class="core-emblem-logo" src="stasi-emblem.webp?v=9" alt="Emblema de la STASI: Serveis Telemàtics d'Anàlisi i Seguretat de la Informació" />
+    </div>
 
+    <button class="floating-node node-1" onclick="openModal('modal-alertes')" aria-label="ALERTES I AVISOS: comunica una ciberestafa">
+      <svg class="sphere-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 4.2 21 19.4H3z"/>
+        <path d="M12 9.6v4.4"/>
+        <circle cx="12" cy="16.6" r="0.9" fill="currentColor" stroke="none"/>
+      </svg>
+      <span class="sphere-label">ALERTES I AVISOS</span>
+      <span class="info-dot" aria-hidden="true" onclick="event.stopPropagation(); openModal('modal-alertes')">i</span>
+    </button>
+    <button class="floating-node node-2" onclick="openModal('modal-confederacio')" aria-label="INSTITUCIÓ: obre la informació">
+      <svg class="sphere-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 9.6L12 4.2l9 5.4"/>
+        <path d="M5.4 10.2v8.2M9.8 10.2v8.2M14.2 10.2v8.2M18.6 10.2v8.2"/>
+        <path d="M3.4 20.2h17.2"/>
+      </svg>
+      <span class="sphere-label">INSTITUCIÓ</span>
+      <span class="info-dot" aria-hidden="true" onclick="event.stopPropagation(); openModal('modal-confederacio')">i</span>
+    </button>
+    <button class="floating-node node-3" onclick="openModal('modal-lliurelink-construccio')" aria-label="LLIURE LINK: secció en construcció">
+      <svg class="sphere-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9.6 14.4l4.8-4.8"/>
+        <path d="M13.1 7.7l1.5-1.5a3.5 3.5 0 014.9 4.9l-1.5 1.5"/>
+        <path d="M10.9 16.3l-1.5 1.5a3.5 3.5 0 01-4.9-4.9l1.5-1.5"/>
+      </svg>
+      <span class="sphere-label">LLIURE LINK</span>
+      <span class="info-dot" aria-hidden="true" onclick="event.stopPropagation(); openModal('modal-lliurelink-construccio')">i</span>
+    </button>
+    <button class="floating-node node-4" onclick="openModal('modal-noticies')" aria-label="NOTÍCIES: informa't de les novetats de l'Agència">
+      <svg class="sphere-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3.2" y="5" width="17.6" height="14" rx="1.6"/>
+        <path d="M6.8 8.8h6M6.8 12h6M6.8 15.2h9.4"/>
+        <path d="M15.6 8.8h2.1v3.4h-2.1z"/>
+      </svg>
+      <span class="sphere-label">NOTÍCIES</span>
+      <span class="info-dot" aria-hidden="true" onclick="event.stopPropagation(); openModal('modal-noticies')">i</span>
+    </button>
+  </main>
+
+  <div class="footer-note">NODE: stasi.army // ALIAS: stasi.gov.ct</div>
+
+  <section id="modal-alertes" class="modal-window">
+    <div class="modal-header">
+      <h2>// ALERTES I AVISOS — CIBERESTAFA</h2>
+      <button class="close-btn" onclick="closeModal('modal-alertes')">✕</button>
+    </div>
+    <div class="modal-body">
+      <h3 style="color:var(--cyan-glow); margin-bottom:10px;">Vols comunicar una ciberestafa?</h3>
+      <p>Si has rebut un correu, una trucada o un missatge sospitós, emplena el formulari per comunicar una ciberestafa.</p>
+      <button class="cta-btn" type="button" style="margin-top:16px;" onclick="openModal('modal-formulari')">Accedeix al formulari</button>
+    </div>
+  </section>
+
+  <section id="modal-formulari" class="modal-window">
+    <div class="modal-header">
+      <h2>// FORMULARI — COMUNICACIÓ DE CIBERESTAFA</h2>
+      <button class="close-btn" onclick="closeModal('modal-formulari')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-muted);">Formulari en preparació. Aquí hi aniran les dades del correu, la trucada o el missatge sospitós i el botó d'enviament.</p>
+      <button class="cta-btn" type="button" style="margin-top:16px;" disabled>ENVIAR COMUNICACIÓ</button>
+    </div>
+  </section>
+
+  <section id="modal-confederacio" class="modal-window">
+    <div class="modal-header">
+      <h2>// CONSELL D'ESTAT · CONFEDERACIÓ CATALANA</h2>
+      <button class="close-btn" onclick="closeModal('modal-confederacio')">✕</button>
+    </div>
+    <div class="modal-body">
+      <h3 style="color:var(--cyan-glow); margin-bottom:10px;">Marc Institucional i Procés Constituent</h3>
+      <p>Aquest node telemàtic dona suport operatiu a les estructures de govern i participació ciutadana vinculades al <strong>Consell d'Estat de la Confederació Catalana</strong>.</p>
+      <div style="margin-top:16px; padding:14px; border:1px solid var(--glass-border); border-radius:8px; background:rgba(0,30,70,0.5);">
+        <p style="margin-bottom:10px;">Accés directe al portal institucional principal:</p>
+        <a href="https://consellestat.cat" target="_blank" rel="noopener noreferrer" class="cta-btn">Obrir consellestat.cat ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Avís públic de la secció deshabilitada. -->
+  <section id="modal-lliurelink-construccio" class="modal-window">
+    <div class="modal-header">
+      <h2>// SECCIÓ EN CONSTRUCCIÓ</h2>
+      <button class="close-btn" onclick="closeModal('modal-lliurelink-construccio')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>Aquesta secció no es troba operativa.</p>
+    </div>
+  </section>
+
+  <!-- Estructura de LLIURE LINK creada però fora de la navegació: es conserva
+       oculta (hidden + aria-hidden) fins que l'operadora pugui operar. -->
+  <section id="modal-lliurelink" class="modal-window" hidden aria-hidden="true">
+    <div class="modal-header">
+      <h2>// CARPETA INTERNA: lliure.link</h2>
+      <button class="close-btn" onclick="closeModal('modal-lliurelink')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="folder-tabs">
+        <button class="tab-btn active" onclick="switchTab('tab-config', this)">Contractar Fibra i Mòbil</button>
+        <button class="tab-btn" onclick="switchTab('tab-client', this)">Àrea d'Usuari (Les meves línies)</button>
+      </div>
+
+      <div id="tab-config">
+        <p style="color:var(--text-muted); font-size:0.9rem;">Configura la teva connexió de fibra i mòbil amb <strong>lliure.link</strong>. Sense permanència oculta.</p>
+        <h4 style="margin-top:14px; color:#fff;">1. Tria la teva Fibra Òptica</h4>
+        <div class="digi-grid" id="fiber-options">
+          <div class="tariff-card selected" data-price="20" data-name="Fibra 300 Mb" onclick="selectCard(this, 'fiber')">
+            <strong>Fibra 300 Mb</strong><div class="price-tag">20 €<span>/mes</span></div><small style="color:var(--text-muted);">Simètrica · Router Wi-Fi 6</small>
+          </div>
+          <div class="tariff-card" data-price="25" data-name="Fibra 600 Mb" onclick="selectCard(this, 'fiber')">
+            <strong>Fibra 600 Mb</strong><div class="price-tag">25 €<span>/mes</span></div><small style="color:var(--text-muted);">Simètrica · Alta velocitat</small>
+          </div>
+          <div class="tariff-card" data-price="30" data-name="Fibra 1 Gb" onclick="selectCard(this, 'fiber')">
+            <strong>Fibra 1 Gb</strong><div class="price-tag">30 €<span>/mes</span></div><small style="color:var(--text-muted);">Màxima potència</small>
+          </div>
+        </div>
+
+        <h4 style="margin-top:14px; color:#fff;">2. Afegeix Línia Mòbil 5G</h4>
+        <div class="digi-grid" id="mobile-options">
+          <div class="tariff-card" data-price="0" data-name="Sense mòbil" onclick="selectCard(this, 'mobile')">
+            <strong>Només Fibra</strong><div class="price-tag">0 €<span>/mes</span></div><small style="color:var(--text-muted);">Sense línia mòbil</small>
+          </div>
+          <div class="tariff-card selected" data-price="7" data-name="Mòbil 50 GB" onclick="selectCard(this, 'mobile')">
+            <strong>50 GB acumulables</strong><div class="price-tag">7 €<span>/mes</span></div><small style="color:var(--text-muted);">Trucades il·limitades · 5G</small>
+          </div>
+          <div class="tariff-card" data-price="12" data-name="Mòbil Il·limitat 5G" onclick="selectCard(this, 'mobile')">
+            <strong>GB Il·limitats</strong><div class="price-tag">12 €<span>/mes</span></div><small style="color:var(--text-muted);">Dades i trucades sense límits</small>
+          </div>
+        </div>
+
+        <div class="input-row">
+          <select id="portability-type">
+            <option value="portabilitat">Mantenir el meu número (Portabilitat)</option>
+            <option value="nou">Número nou lliure.link</option>
+          </select>
+          <input type="text" id="phone-input" placeholder="Telèfon de contacte o a portar" />
+        </div>
+
+        <div class="summary-bar">
+          <div>
+            <div style="font-size:0.82rem; color:var(--text-muted);" id="summary-desc">Fibra 300 Mb + Mòbil 50 GB</div>
+            <div style="font-size:1.35rem; font-weight:800;">Total: <span id="total-price" style="color:var(--cyan-glow);">27 €</span>/mes</div>
+          </div>
+          <button class="cta-btn" onclick="submitOrder()">Tramitar Alta</button>
+        </div>
+        <p id="order-feedback" style="margin-top:10px; font-family:Consolas, monospace; font-size:0.85rem;"></p>
+      </div>
+
+      <div id="tab-client" style="display:none;">
+        <div style="padding:16px; border:1px solid var(--glass-border); border-radius:8px; background:rgba(2,18,45,0.7);">
+          <h4 style="color:var(--cyan-glow); margin-bottom:8px;">Accés a la Carpeta Ciutadana lliure.link</h4>
+          <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:12px;">Consulta les teves línies actives, consum de dades i factures des de l'àrea de client de lliure.link.</p>
+          <div class="input-row">
+            <input type="text" placeholder="DNI / NIE o Identificador Sobirà" />
+            <input type="password" placeholder="Clau d'accés" />
+            <button class="cta-btn" onclick="alert('Connexió preparada per enllaçar amb l’API de lliure.link.')">Entrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="modal-noticies" class="modal-window">
+    <div class="modal-header">
+      <h2>// NOTÍCIES — NOVETATS DE L'AGÈNCIA</h2>
+      <button class="close-btn" onclick="closeModal('modal-noticies')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>Informa't de les novetats de l'Agència.</p>
+      <p style="margin-top:10px; color:var(--text-muted);">Properament publicarem aquí les darreres comunicacions i avisos oficials.</p>
+    </div>
+  </section>
+
+  <!-- Terminal de sessió tancada: substitueix el salt a about:blank -->
+  <section id="session-terminal" class="terminal" hidden aria-label="Sistema aturat">
+    <div class="terminal-box">
+      <p class="terminal-tag">NODE CENTRAL · stasi.gov.ct · TLS 1.3</p>
+      <div class="terminal-log" role="log" aria-live="polite"></div>
+      <h2 class="terminal-title">SYSTEM HALTED</h2>
+      <p class="terminal-note">La sessió s'ha tancat i el contingut ja no és a la vista. Aquesta pantalla no tanca la finestra: cap navegador no ho permet des d'una pàgina.</p>
+      <button class="terminal-restart" type="button">TORNAR A INICIAR EL NODE</button>
+      <p class="terminal-foot"><span class="terminal-clock"></span></p>
+    </div>
+  </section>
+
+  <script src="db.node0.js?v=6"></script>
+  <script src="db.node303.js?v=4"></script>
+  <script src="stasi-boot.js?v=17"></script>
+  <script src="stasi-session.js?v=11"></script>
+  <script src="stasi.js?v=10"></script>
+  <script src="stasi-fs.js?v=10"></script>
+  <script>
+    let topZ = 100;
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.style.zIndex = ++topZ;
+      m.classList.add('open');
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    /* Arrossegar les caixes des del capçal: un sol listener per al document */
+    let drag = null;
+    document.querySelectorAll('.modal-header').forEach(header => {
+      header.addEventListener('mousedown', e => {
+        const modal = header.closest('.modal-window');
+        const rect = modal.getBoundingClientRect();
+        modal.style.zIndex = ++topZ;
+        modal.style.transform = 'none';
+        modal.style.left = rect.left + 'px';
+        modal.style.top = rect.top + 'px';
+        drag = { modal, ox: e.clientX - rect.left, oy: e.clientY - rect.top };
+      });
+    });
+    document.addEventListener('mousemove', e => {
+      if (!drag) return;
+      drag.modal.style.left = (e.clientX - drag.ox) + 'px';
+      drag.modal.style.top = (e.clientY - drag.oy) + 'px';
+    });
+    document.addEventListener('mouseup', () => { drag = null; });
+
+    function selectCard(card, group) {
+      document.querySelectorAll('#' + group + '-options .tariff-card')
+        .forEach(c => c.classList.toggle('selected', c === card));
+      updateSummary();
+    }
+
+    function updateSummary() {
+      const fiber = document.querySelector('#fiber-options .tariff-card.selected');
+      const mobile = document.querySelector('#mobile-options .tariff-card.selected');
+      if (!fiber || !mobile) return;
+      const total = Number(fiber.dataset.price) + Number(mobile.dataset.price);
+      document.getElementById('summary-desc').textContent =
+        mobile.dataset.price === '0'
+          ? fiber.dataset.name + ' (sense mòbil)'
+          : fiber.dataset.name + ' + ' + mobile.dataset.name;
+      document.getElementById('total-price').textContent = total + ' €';
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('tab-config').style.display = tabId === 'tab-config' ? 'block' : 'none';
+      document.getElementById('tab-client').style.display = tabId === 'tab-client' ? 'block' : 'none';
+    }
+
+    function submitOrder() {
+      const phone = document.getElementById('phone-input').value.trim();
+      const feedback = document.getElementById('order-feedback');
+      if (!phone) {
+        feedback.textContent = '[ERR] Cal un telèfon de contacte per tramitar l’alta.';
+        feedback.style.color = '#ff5a6e';
+        return;
+      }
+      feedback.textContent = '[OK] Sol·licitud registrada per a ' + phone + '. Et contactarem aviat.';
+      feedback.style.color = '#00ffaa';
+    }
+
+    updateSummary();
+  </script>
+</body>
+</html>
