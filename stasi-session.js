@@ -124,8 +124,18 @@
 
   /* Dins de pantalla completa el navegador no sempre entrega la tecla ESC:
      sortir de pantalla completa durant la inicialització és el senyal fiable. */
+  /* Identificació en curs: el boot encara té el requadre d'accés obert. */
+  function identificacioOberta() {
+    return !!(boot && boot.identificant && boot.identificant());
+  }
+
   document.addEventListener('fullscreenchange', () => {
     if (state !== 'active' || document.fullscreenElement) return;
-    if (bootActive()) terminate('FULLSCREEN_EXIT');
+    if (!bootActive()) return;
+    /* Obriu el bot de Telegram en una altra pestanya fa sortir de pantalla
+       completa: això no és un tancament de sessió, la identificació segueix
+       oberta. El terminal de sistema aturat es reactiva quan s'acaba. */
+    if (identificacioOberta()) return;
+    terminate('FULLSCREEN_EXIT');
   });
 })();

@@ -223,6 +223,12 @@
       clearTimeout(clockTimer);
       if (locateAbort) locateAbort.abort();
       screen.remove();
+    },
+    /* Identificació en curs (requadre d'accés obert). Mentre dura, sortir de
+       pantalla completa no ha de tancar la sessió: obrir el bot de Telegram
+       en una altra pestanya fa sortir el navegador de pantalla completa. */
+    identificant() {
+      return !aborted && !!dialog && !dialog.hidden;
     }
   };
 

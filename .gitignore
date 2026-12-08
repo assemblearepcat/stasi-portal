@@ -1,2 +1,4 @@
-/freebuff-sites-build/
+/freebuff-sites-build/*
+!/freebuff-sites-build/worker.js
+!/freebuff-sites-build/manifest.json
 /.node303-registre.json
