@@ -66,7 +66,7 @@
   /* Telemetria del node 0: es mostra al HUD i s'adjunta al registre. */
   const telemetria = {
     ip: '', lat: null, lon: null, coords: '',
-    proveidor: '', ciutat: '', pais: '', codi_pais: '', zona: ''
+    proveidor: '', ciutat: '', regio: '', pais: '', codi_pais: '', zona: ''
   };
 
   const STEPS = [
@@ -101,6 +101,107 @@
     return res.json();
   }
 
+  /* ---------------------------------------------------------- territoris
+     El servei de geolocalització situa aquestes poblacions dins d'Espanya o
+     de França. Al terminal es mostren amb el país constituent de la
+     Confederació que els correspon, amb el codi propi (CT) o el del
+     Principat d'Andorra (AD). */
+  function pla(valor) {
+    return String(valor || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[’'`.,()\-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function senseArticle(nom) {
+    return nom.replace(/^(el|la|els|les|lo|los|es|sa|l)\s+/, '');
+  }
+
+  const TERRITORIS = [
+    {
+      pais: 'Aragó Oriental', codi: 'CT',
+      llocs: {
+        'monzon': 'Montsó', 'montso': 'Montsó',
+        'benasque': 'Benasc', 'benasc': 'Benasc',
+        'benabarre': 'Benabarri', 'benabarri': 'Benabarri',
+        'tamarite de litera': 'Tamarit de Llitera',
+        'tamarit de llitera': 'Tamarit de Llitera',
+        'graus': 'Graus',
+        'fraga': 'Fraga',
+        'mequinenza': 'Mequinensa', 'mequinensa': 'Mequinensa',
+        'pont de suert': 'el Pont de Suert',
+        'alcaniz': 'Alcanyís', 'alcanyis': 'Alcanyís',
+        'calanda': "Calanda d'Ebre", 'calanda d ebre': "Calanda d'Ebre",
+        'valderrobres': 'Vall-de-roures', 'vall de roures': 'Vall-de-roures',
+        'calaceite': 'Calaceit', 'calaceit': 'Calaceit'
+      }
+    },
+    {
+      pais: 'Principat d\'Aran', codi: 'CT',
+      llocs: {
+        'vielha': 'Vielha', 'viella': 'Vielha',
+        'es bordes': 'es Bòrdes', 'bossost': 'Bossòst',
+        'salardu': 'Salardú', 'arties': 'Arties', 'baqueira': 'Baqueira',
+        'vilac': 'Vilac', 'garos': 'Garòs', 'arros': 'Arròs', 'tredos': 'Tredós'
+      }
+    },
+    {
+      pais: 'País Català', codi: 'CT',
+      llocs: {
+        'perpinya': 'Perpinyà', 'perpignan': 'Perpinyà',
+        'salses': 'Salses', 'salses le chateau': 'Salses',
+        'ceret': 'Ceret',
+        'elne': 'Elna',
+        'cotlliure': 'Cotlliure', 'collioure': 'Cotlliure',
+        'arles': 'Arles', 'arles sur tech': 'Arles',
+        'ribesaltes': 'Ribesaltes', 'rivesaltes': 'Ribesaltes',
+        'canet en roussillon': 'Canet de Rosselló',
+        'vilanova de la rao': 'Vilanova de la Raó',
+        'prats de mollo': 'Prats de Molló', 'prats de mollo la preste': 'Prats de Molló',
+        'saint cyprien': 'Sant Cebrià',
+        'mont louis': 'Montlluís', 'montlluis': 'Montlluís',
+        'font romeu': 'Font-romeu', 'font romeu odeillo via': 'Font-romeu',
+        'banyuls': 'Banyuls', 'banyuls sur mer': 'Banyuls',
+        'port vendres': 'Portvendres',
+        'argeles': 'Argelers', 'argeles sur mer': 'Argelers'
+      }
+    },
+    {
+      pais: 'País Balear', codi: 'CT',
+      llocs: {
+        'alguer': "l'Alguer", 'alghero': "l'Alguer"
+      }
+    }
+  ];
+
+  const REGIONS = [
+    { prova: /catalunya|catalonia|cataluna|catalan/, pais: 'País Català', codi: 'CT' },
+    { prova: /valencian|valenciana|valencia|pais valencia/, pais: 'País Valencià', codi: 'CT' },
+    { prova: /balear/, pais: 'País Balear', codi: 'CT' },
+    { prova: /andorra/, pais: "Principat d'Andorra", codi: 'AD' }
+  ];
+
+  function textLloc(ciutat, regio, codiPais, pais) {
+    const clau = senseArticle(pla(ciutat));
+    for (const t of TERRITORIS) {
+      const nom = t.llocs[clau];
+      if (nom) return [nom, t.pais, t.codi].join(', ');
+    }
+    if (pla(codiPais) === 'ad') {
+      return [ciutat || 'Andorra', "Principat d'Andorra", 'AD'].join(', ');
+    }
+    const r = pla(regio);
+    for (const g of REGIONS) {
+      if (g.prova.test(r)) return [ciutat, g.pais, g.codi].filter(Boolean).join(', ');
+    }
+    return [ciutat, pais].filter(Boolean).join(', ');
+  }
+
+  function lloc() {
+    return textLloc(telemetria.ciutat, telemetria.regio, telemetria.codi_pais, telemetria.pais);
+  }
+
   function pinta() {
     const ipEl = document.getElementById('boot-ip');
     const coordsEl = document.getElementById('boot-coords');
@@ -113,7 +214,7 @@
       : 'NO DISPONIBLES';
     coordsEl.textContent = telemetria.coords;
     provEl.textContent = telemetria.proveidor || 'NO DISPONIBLE';
-    placeEl.textContent = [telemetria.ciutat, telemetria.pais].filter(Boolean).join(', ') || 'NO DISPONIBLE';
+    placeEl.textContent = lloc() || 'NO DISPONIBLE';
   }
 
   /* Coordenades, IP i proveïdor d'accés. Si un servei falla, se'n prova un
@@ -131,6 +232,7 @@
         telemetria.lat = num(dades.latitude);
         telemetria.lon = num(dades.longitude);
         telemetria.ciutat = dades.city || '';
+        telemetria.regio = dades.region || '';
         telemetria.pais = dades.country || '';
         telemetria.codi_pais = dades.country_code || '';
         telemetria.zona = (dades.timezone && dades.timezone.id) || '';
@@ -142,6 +244,7 @@
         telemetria.lat = num(alt.latitude);
         telemetria.lon = num(alt.longitude);
         telemetria.ciutat = alt.city || '';
+        telemetria.regio = alt.region || '';
         telemetria.pais = alt.country_name || '';
         telemetria.codi_pais = alt.country_code || '';
         telemetria.zona = alt.timezone || '';
@@ -229,6 +332,10 @@
        en una altra pestanya fa sortir el navegador de pantalla completa. */
     identificant() {
       return !aborted && !!dialog && !dialog.hidden;
+    },
+    /* Nomenclatura de la Confederació per a una ubicació qualsevol. */
+    ubicacio(ciutat, regio, codiPais, pais) {
+      return textLloc(ciutat || '', regio || '', codiPais || '', pais || '');
     }
   };
 
