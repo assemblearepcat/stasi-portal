@@ -410,6 +410,8 @@
         fallada(motiuRebuig(res), typeof res.restants === 'number' ? res.restants : undefined);
         return;
       }
+      /* Accés concedit: el comptador torna a 4, com fa el node. */
+      if (N0.reiniciaIntents) N0.reiniciaIntents(entorn());
       entra();
     }).catch(() => entra());
   }
