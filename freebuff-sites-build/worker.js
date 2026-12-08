@@ -55,6 +55,14 @@ async function esquema(env) {
       ts_utc TEXT
     )`
   ).run();
+  /* Configuració interna del node (secret del webhook de Telegram). */
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS node0_config (
+      clau TEXT PRIMARY KEY,
+      valor TEXT NOT NULL,
+      ts_utc TEXT
+    )`
+  ).run();
   esquemaFet = true;
 }
 
@@ -374,6 +382,25 @@ function payloadNode0(argument) {
   return { usuari: '', nonce: arg.toLowerCase() };
 }
 
+/* Secret del webhook: si no ve de l'entorn, el genera el node i el desa a la
+   D1. Així no cal que ningú copiï cap valor a mà. */
+async function secretWebhook(env) {
+  if (env.TELEGRAM_WEBHOOK_SECRET) return env.TELEGRAM_WEBHOOK_SECRET;
+  if (!env.DB) return '';
+  await esquema(env);
+  const fila = await env.DB.prepare(
+    'SELECT valor FROM node0_config WHERE clau = ?'
+  ).bind('telegram_webhook_secret').first();
+  if (fila && fila.valor) return fila.valor;
+
+  const nou = 'wh_' + crypto.randomUUID().replace(/-/g, '') +
+    crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+  await env.DB.prepare(
+    'INSERT OR REPLACE INTO node0_config (clau, valor, ts_utc) VALUES (?,?,?)'
+  ).bind('telegram_webhook_secret', nou, new Date().toISOString()).run();
+  return nou;
+}
+
 async function telegramApi(env, metode, cos) {
   const res = await fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/' + metode, {
     method: 'POST',
@@ -405,7 +432,7 @@ async function telegramWebhook(request, env) {
   if (request.method !== 'POST') return json({ ok: false, motiu: 'METODE_NO_PERMES' }, 405);
   if (!env.TELEGRAM_BOT_TOKEN) return json({ ok: false, motiu: 'BOT_NO_CONFIGURAT' }, 503);
 
-  const secret = env.TELEGRAM_WEBHOOK_SECRET;
+  const secret = await secretWebhook(env);
   if (secret && request.headers.get('x-telegram-bot-api-secret-token') !== secret) {
     return json({ ok: false, motiu: 'SECRET_NO_VALID' }, 403);
   }
@@ -468,9 +495,14 @@ async function telegramWebhook(request, env) {
    Sense ?clau torna l'estat (getWebhookInfo). */
 async function telegramSetup(request, env, url) {
   if (!env.TELEGRAM_BOT_TOKEN) return json({ ok: false, motiu: 'BOT_NO_CONFIGURAT' }, 503);
-  const secret = env.TELEGRAM_WEBHOOK_SECRET;
-  if (!secret) return json({ ok: false, motiu: 'SENSE_SECRET' }, 503);
-  if (url.searchParams.get('clau') !== secret) return json({ ok: false, motiu: 'CLAU_NO_VALIDA' }, 403);
+
+  /* Si el secret ve de l'entorn, cal la clau a la URL; si el genera el node,
+     n'hi ha prou d'obrir aquesta adreça. */
+  if (env.TELEGRAM_WEBHOOK_SECRET && url.searchParams.get('clau') !== env.TELEGRAM_WEBHOOK_SECRET) {
+    return json({ ok: false, motiu: 'CLAU_NO_VALIDA' }, 403);
+  }
+
+  const secret = await secretWebhook(env);
 
   if (url.searchParams.get('estat') === '1') {
     const info = await telegramApi(env, 'getWebhookInfo', {});
@@ -480,9 +512,8 @@ async function telegramSetup(request, env, url) {
   const desti = url.origin + '/api/telegram/webhook';
   const res = await telegramApi(env, 'setWebhook', {
     url: desti,
-    secret_token: secret,
-    allowed_updates: ['message'],
-    drop_pending_updates: true
+    secret_token: secret || undefined,
+    allowed_updates: ['message']
   });
   return json({ ok: !!(res && res.ok), desti: desti, telegram: res }, res && res.ok ? 200 : 502);
 }
