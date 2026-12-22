@@ -24,7 +24,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="stasi.css?v=11" />
-  <link rel="stylesheet" href="stasi-boot.css?v=16" />
+  <link rel="stylesheet" href="stasi-boot.css?v=17" />
   <noscript><style>#boot-screen { display: none; }</style></noscript>
 </head>
 <body>
@@ -47,7 +47,7 @@
         <div class="boot-tel-row"><span>IP d'origen</span><b id="boot-ip">···</b></div>
         <div class="boot-tel-row"><span>Proveïdor d'accés</span><b id="boot-prov">···</b></div>
         <div class="boot-tel-row"><span>Ubicació</span><b id="boot-place">···</b></div>
-        <p class="boot-tel-note">HORA DE LA CONFEDERACIÓ CATALANA</p>
+        <p class="boot-tel-note"><span>HORA DE LA CONFEDERACIÓ CATALANA</span><b id="boot-tel-user">···</b></p>
       </div>
     </div>
 
@@ -77,14 +77,25 @@
           <div class="boot-input">
             <span aria-hidden="true">@</span>
             <input id="boot-user" name="usuari" type="text" inputmode="text" autocomplete="username"
-                   autocapitalize="none" spellcheck="false" maxlength="32" placeholder="nom_usuari" required />
+                   autocapitalize="none" spellcheck="false" maxlength="64" placeholder="nom_usuari" required />
           </div>
           <button class="boot-bot" id="boot-demanar" type="button">DEMANAR EL CODI AL BOT ↗</button>
           <p class="boot-sessio" id="boot-sessio"></p>
-          <label for="boot-code">Codi d'accés · sis xifres</label>
-          <div class="boot-input">
-            <input id="boot-code" name="codi" type="text" inputmode="numeric" autocomplete="one-time-code"
-                   pattern="[0-9]{6}" maxlength="6" placeholder="000000" required />
+          <div class="boot-codis">
+            <div>
+              <label for="boot-code">Codi d'accés · sis xifres</label>
+              <div class="boot-input">
+                <input id="boot-code" name="codi" type="text" inputmode="numeric" autocomplete="one-time-code"
+                       pattern="[0-9]{6}" maxlength="6" placeholder="000000" required />
+              </div>
+            </div>
+            <div>
+              <label for="boot-sessio-codi">Codi de sessió</label>
+              <div class="boot-input">
+                <input id="boot-sessio-codi" name="sessio" type="text" autocomplete="off"
+                       autocapitalize="none" spellcheck="false" maxlength="8" placeholder="8 caràcters" required />
+              </div>
+            </div>
           </div>
           <div class="boot-cred">
             <div class="boot-cred-opt">
@@ -322,10 +333,10 @@
     </div>
   </section>
 
-  <script src="db.node0.js?v=6"></script>
+  <script src="db.node0.js?v=7"></script>
   <script src="db.node303.js?v=4"></script>
-  <script src="stasi-boot.js?v=20"></script>
-  <script src="stasi-session.js?v=12"></script>
+  <script src="stasi-boot.js?v=21"></script>
+  <script src="stasi-session.js?v=13"></script>
   <script src="stasi.js?v=10"></script>
   <script src="stasi-fs.js?v=10"></script>
   <script>

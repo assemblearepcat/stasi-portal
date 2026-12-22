@@ -63,6 +63,24 @@ async function esquema(env) {
       ts_utc TEXT
     )`
   ).run();
+  /* Registre de connexió i desconnexió a nom de l'usuari identificat.
+     No depèn de la IP: el mateix usuari pot connectar des de xarxes diferents. */
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS node0_connexions (
+      id TEXT PRIMARY KEY,
+      ts_utc TEXT NOT NULL,
+      usuari TEXT NOT NULL,
+      metode TEXT,
+      esdeveniment TEXT NOT NULL,
+      ip_cf TEXT,
+      coords TEXT,
+      ciutat TEXT,
+      pais TEXT
+    )`
+  ).run();
+  await env.DB.prepare(
+    'CREATE INDEX IF NOT EXISTS node0_connexions_usuari ON node0_connexions (usuari, ts_utc)'
+  ).run();
   esquemaFet = true;
 }
 
@@ -315,6 +333,48 @@ async function desaRegistre(request, env, url) {
   return json({ ok: true, id: id });
 }
 
+/* Connexió / desconnexió a nom de l'usuari identificat: @perfil de Telegram
+   o correu de Proton. No compta intents ni aplica el 3FA: només anota
+   l'esdeveniment, sigui quina sigui la IP de connexió. */
+async function desaConnexio(request, env, url) {
+  if (request.method !== 'POST') return json({ ok: false, motiu: 'METODE_NO_PERMES' }, 405);
+  if (!env.DB) return json({ ok: false, motiu: 'SENSE_BASE_DE_DADES' }, 503);
+
+  const origen = request.headers.get('Origin');
+  if (origen && origen !== url.origin) return json({ ok: false, motiu: 'ORIGEN_NO_AUTORITZAT' }, 403);
+
+  let cos;
+  try {
+    cos = await request.json();
+  } catch (e) {
+    return json({ ok: false, motiu: 'COS_NO_VALID' }, 400);
+  }
+
+  const etiqueta = text(cos.usuari, 120).trim().toLowerCase();
+  const esCorreu = /^[^\s@]{1,64}@(proton\.me|protonmail\.com|pm\.me)$/.test(etiqueta);
+  const esPerfil = /^@[a-z0-9_]{5,32}$/.test(etiqueta);
+  if (!esCorreu && !esPerfil) return json({ ok: false, motiu: 'USUARI_NO_VALID' }, 400);
+
+  const esdeveniment = cos.esdeveniment === 'desconnexio' ? 'desconnexio' : 'connexio';
+  await esquema(env);
+  await env.DB.prepare(
+    `INSERT INTO node0_connexions (id, ts_utc, usuari, metode, esdeveniment, ip_cf, coords, ciutat, pais)
+     VALUES (?,?,?,?,?,?,?,?,?)`
+  ).bind(
+    crypto.randomUUID(),
+    text(cos.ts_utc, 40) || new Date().toISOString(),
+    etiqueta,
+    esCorreu ? 'credencials' : 'telegram',
+    esdeveniment,
+    request.headers.get('cf-connecting-ip') || '',
+    text(cos.coords, 80),
+    text(cos.ciutat, 120),
+    text(cos.pais, 120)
+  ).run();
+
+  return json({ ok: true, esdeveniment: esdeveniment, usuari: etiqueta });
+}
+
 async function exportaRegistre(request, env, url) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return json({ ok: false, motiu: 'METODE_NO_PERMES' }, 405);
@@ -525,6 +585,7 @@ export default {
     if (url.pathname === '/api/node0/registre') return desaRegistre(request, env, url);
     if (url.pathname === '/api/node0/registre.js') return exportaRegistre(request, env, url);
     if (url.pathname === '/api/node0/intent') return intentsEndpoint(request, env, url);
+    if (url.pathname === '/api/node0/connexio') return desaConnexio(request, env, url);
     if (url.pathname === '/api/telegram/webhook') return telegramWebhook(request, env);
     if (url.pathname === '/api/telegram/setup') return telegramSetup(request, env, url);
 

@@ -24,7 +24,7 @@
 (function (root) {
   'use strict';
 
-  var VERSIO = 2;
+  var VERSIO = 3;
   var BOT = 'regcens_assemblearepcat_bot';
   var CLAU_IDENTITAT = 'stasi.node0.identitat';
   var CLAU_REGISTRES = 'stasi.node0.registres';
@@ -323,6 +323,56 @@
     return cua();
   }
 
+  /* Etiqueta de l'usuari identificat: @perfil de Telegram o correu de Proton. */
+  function etiquetaUsuari(usuari, metode) {
+    var n = normalitza(usuari);
+    if (metode === 'credencials' || n.indexOf('@') !== -1) return n;
+    return '@' + n;
+  }
+
+  /* Registre de connexió i desconnexió a nom de l'usuari, sigui quina sigui
+     la IP de connexió. No compta intents ni aplica el 3FA: només anota
+     l'esdeveniment al node. La desconnexió només es pot anotar si abans
+     s'ha anotat la connexió en aquesta mateixa càrrega de pàgina. */
+  var sessioOberta = false;
+  function logConnexio(esdeveniment) {
+    var event = esdeveniment === 'desconnexio' ? 'desconnexio' : 'connexio';
+    if (event === 'connexio') {
+      sessioOberta = true;
+    } else {
+      if (!sessioOberta) return Promise.resolve(null);
+      sessioOberta = false;
+    }
+    var ident = identitat();
+    if (!ident || !ident.usuari) return Promise.resolve(null);
+    var cos = {
+      esdeveniment: event,
+      usuari: etiquetaUsuari(ident.usuari, ident.metode),
+      metode: ident.metode || '',
+      ts_utc: new Date().toISOString()
+    };
+    var text = JSON.stringify(cos);
+    try {
+      if (event === 'desconnexio' && root.navigator && root.navigator.sendBeacon) {
+        var blob = new Blob([text], { type: 'application/json' });
+        if (root.navigator.sendBeacon('/api/node0/connexio', blob)) return Promise.resolve({ ok: true });
+      }
+    } catch (e) {}
+    try {
+      return fetch('/api/node0/connexio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: text,
+        credentials: 'same-origin',
+        keepalive: true
+      }).then(function (res) {
+        return res.json().catch(function () { return { ok: res.ok }; });
+      }).catch(function () { return null; });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  }
+
   function exportaJs() {
     return '/* STASI · NODE 0 — còpia del registre d\'accés del dispositiu */\n' +
       'export const NODE0_REGISTRES = ' + JSON.stringify(registres(), null, 2) + ';\n';
@@ -350,6 +400,8 @@
     entra: entra,
     registra: registra,
     registres: registres,
+    etiquetaUsuari: etiquetaUsuari,
+    logConnexio: logConnexio,
     exportaJs: exportaJs
   };
 

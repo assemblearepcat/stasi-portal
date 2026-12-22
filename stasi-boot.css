@@ -68,8 +68,13 @@ html.boot-skip .boot-screen { display: none; }
 .boot-tel-row span { color: var(--text-muted); letter-spacing: 0.08em; white-space: nowrap; }
 .boot-tel-row b { font-weight: 600; color: #eaf6ff; text-align: right; overflow-wrap: anywhere; }
 .boot-tel-note {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
   margin-top: 6px; font-size: 0.54rem; letter-spacing: 0.16em;
   color: rgba(138, 180, 248, 0.6);
+}
+.boot-tel-note b {
+  font-weight: 600; letter-spacing: 0.04em; color: #eaf6ff;
+  text-align: right; overflow-wrap: anywhere;
 }
 
 /* Nucli: símbol del Consell d'Estat */
@@ -246,6 +251,13 @@ html.session-halted .gov-browser-bar * { animation: none !important; }
 .boot-input input::placeholder { color: #90b6cc; letter-spacing: 0.1em; }
 .boot-input input#boot-code { letter-spacing: 0.34em; font-size: 1rem; text-align: center; }
 .boot-acces label:not(:first-of-type) { margin-top: 10px; }
+
+/* Codi d'accés (sis xifres) i codi de sessió, un al costat de l'altre */
+.boot-codis {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.boot-codis > div { min-width: 0; }
+.boot-codis .boot-input input { letter-spacing: 0.1em; text-align: center; }
 
 .boot-bot {
   margin-top: 8px; width: 100%; padding: 8px 14px; cursor: pointer;

@@ -49,6 +49,8 @@
   const msgEl = document.getElementById('boot-msg');
   const botBtn = document.getElementById('boot-demanar');
   const sessioEl = document.getElementById('boot-sessio');
+  const sessioIn = document.getElementById('boot-sessio-codi');
+  const userNote = document.getElementById('boot-tel-user');
   const form = document.getElementById('boot-acces-form');
   const N0 = window.NODE0;
   const N303 = window.NODE303;
@@ -99,6 +101,92 @@
     const res = await fetch(url, { signal: signal, headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
+  }
+
+  /* ---------------------------------------------------- anonimització
+     El camp d'usuari (Telegram o correu) s'anonimitza amb un asterisc per
+     caràcter quan es deixa el camp. Els camps de codi (codi d'accés, codi
+     de sessió, DIC i CST) s'anonimitzen progressivament: cada caràcter es
+     veu 3 segons i després passa a ser un asterisc, mentre es continua
+     podent escriure. El valor real no viu al DOM. */
+  const RETARD_MASCA = 3000;
+
+  function campAnonim(input) {
+    let real = '';
+    let ocult = false;
+    const filtra = t => String(t || '').replace(/[^A-Za-z0-9_@.\-]/g, '').slice(0, 64);
+    function posa(valor) {
+      real = filtra(valor);
+      input.value = ocult ? '*'.repeat(real.length) : real;
+    }
+    input.addEventListener('input', () => {
+      ocult = false;
+      posa(input.value);
+    });
+    input.addEventListener('blur', () => {
+      if (real) { ocult = true; input.value = '*'.repeat(real.length); }
+    });
+    input.addEventListener('focus', () => {
+      if (ocult) { ocult = false; input.value = real; }
+    });
+    return { get: () => real, set: posa };
+  }
+
+  function campCodi(input, neteja, maxim) {
+    let real = '';
+    let marques = [];
+    let mostrat = '';
+    let timer = 0;
+
+    function dibuixa(posaCaret) {
+      const ara = Date.now();
+      const text = real.split('').map((c, i) =>
+        (ara - (marques[i] || 0) < RETARD_MASCA ? c : '*')).join('');
+      if (input.value !== text) {
+        const pos = (typeof posaCaret === 'number') ? posaCaret : input.selectionStart;
+        input.value = text;
+        try { input.setSelectionRange(Math.min(pos, text.length), Math.min(pos, text.length)); } catch (e) {}
+      }
+      mostrat = text;
+      if (marques.some(m => ara - m < RETARD_MASCA) && !timer) {
+        timer = setTimeout(() => { timer = 0; dibuixa(); }, 250);
+      }
+    }
+
+    input.addEventListener('input', () => {
+      const nou = input.value;
+      let pre = 0;
+      while (pre < mostrat.length && pre < nou.length && mostrat[pre] === nou[pre]) pre++;
+      let suf = 0;
+      while (suf < mostrat.length - pre && suf < nou.length - pre &&
+             mostrat[mostrat.length - 1 - suf] === nou[nou.length - 1 - suf]) suf++;
+      const inserit = neteja(nou.slice(pre, nou.length - suf));
+      const esborrat = mostrat.length - pre - suf;
+      let valor = real.slice(0, pre) + inserit + real.slice(pre + esborrat);
+      if (valor.length > maxim) valor = valor.slice(0, maxim);
+      const ara = Date.now();
+      const noves = inserit.split('').map(() => ara);
+      let m = marques.slice(0, pre).concat(noves, marques.slice(pre + esborrat));
+      if (m.length !== valor.length) m = valor.split('').map(() => ara);
+      real = valor;
+      marques = m;
+      dibuixa(pre + inserit.length);
+    });
+
+    input.addEventListener('blur', () => {
+      marques = marques.map(() => 0);
+      dibuixa(0);
+    });
+
+    return {
+      get: () => real,
+      buida: () => {
+        real = '';
+        marques = [];
+        mostrat = '';
+        input.value = '';
+      }
+    };
   }
 
   /* ---------------------------------------------------------- territoris
@@ -215,6 +303,17 @@
     coordsEl.textContent = telemetria.coords;
     provEl.textContent = telemetria.proveidor || 'NO DISPONIBLE';
     placeEl.textContent = lloc() || 'NO DISPONIBLE';
+  }
+
+  /* Nom de l'usuari identificat (perfil de Telegram o correu de Proton),
+     al costat de «HORA DE LA CONFEDERACIÓ CATALANA». */
+  function etiquetaUsuari(usuari, metode) {
+    const n = N0 ? N0.normalitza(usuari) : String(usuari || '').trim().toLowerCase();
+    return (metode === 'credencials' || n.indexOf('@') !== -1) ? n : '@' + n;
+  }
+  function pintaUsuari(usuari, metode) {
+    if (!userNote) return;
+    userNote.textContent = usuari ? etiquetaUsuari(usuari, metode) : '···';
   }
 
   /* Coordenades, IP i proveïdor d'accés. Si un servei falla, se'n prova un
@@ -520,11 +619,17 @@
       if (res && res.ok === false) {
         continueBtn.disabled = false;
         continueBtn.textContent = 'CONTINUAR';
+        if (metode === 'credencials') {
+          if (campDic) campDic.buida();
+          if (campCst) campCst.buida();
+        }
         fallada(motiuRebuig(res), typeof res.restants === 'number' ? res.restants : undefined);
         return;
       }
       /* Accés concedit: el comptador torna a 4, com fa el node. */
       if (N0.reiniciaIntents) N0.reiniciaIntents(entorn());
+      pintaUsuari(usuari, metode);
+      if (N0.logConnexio) N0.logConnexio('connexio');
       entra();
     }).catch(() => entra());
   }
@@ -560,28 +665,31 @@
     sessioEl.textContent = 'SESSIÓ ' + nonce.toUpperCase() + ' · CODI D\'UNA SOLA SESSIÓ';
   }
 
-  if (userIn && codeIn && form && N0) {
+  const campUsuari = userIn ? campAnonim(userIn) : null;
+  const campAcces = codeIn ? campCodi(codeIn, t => t.replace(/\D/g, ''), 6) : null;
+  const campSessio = sessioIn ? campCodi(sessioIn, t => t.toLowerCase().replace(/[^a-z0-9]/g, ''), 8) : null;
+  const campDic = dicIn ? campCodi(dicIn, t => t.toUpperCase().replace(/[^A-Z0-9]/g, ''), 20) : null;
+  const campCst = cstIn ? campCodi(cstIn, t => t.toUpperCase().replace(/[^A-Z0-9]/g, ''), 16) : null;
+
+  if (userIn && N0) {
     const ident = N0.identitat();
-    if (ident && ident.usuari) userIn.value = ident.usuari;
-    userIn.addEventListener('input', () => {
-      userIn.value = userIn.value.replace(/[^A-Za-z0-9_@.\-]/g, '').slice(0, 64);
-    });
-    codeIn.addEventListener('input', () => {
-      codeIn.value = codeIn.value.replace(/\D/g, '').slice(0, 6);
-    });
+    if (ident && ident.usuari) {
+      campUsuari.set(ident.usuari);
+      pintaUsuari(ident.usuari, ident.metode);
+    }
 
     /* Si s'omple DIC, CST o es tria un perfil, la via de credencials queda
        activada (l'interruptor es posa verd). */
     const activaSense = () => { if (checkSense) checkSense.checked = true; };
-    if (dicIn) dicIn.addEventListener('input', () => { if (dicIn.value.trim()) activaSense(); });
-    if (cstIn) cstIn.addEventListener('input', () => { if (cstIn.value.trim()) activaSense(); });
+    if (dicIn) dicIn.addEventListener('input', () => { if (campDic.get()) activaSense(); });
+    if (cstIn) cstIn.addEventListener('input', () => { if (campCst.get()) activaSense(); });
     if (selPerfil) selPerfil.addEventListener('change', () => { if (selPerfil.value) activaSense(); });
   }
 
   if (botBtn) {
     botBtn.addEventListener('click', () => {
       if (!N0) return;
-      const usuari = N0.normalitza(userIn.value);
+      const usuari = N0.normalitza(campUsuari.get());
       if (!N0.valid(usuari)) {
         avis('Escriu primer el teu usuari de Telegram, sense @ i sense espais.');
         userIn.focus();
@@ -604,10 +712,11 @@
         avis("No s'ha pogut carregar el registre del node 0. Recarrega la pàgina.");
         return;
       }
-      const usuari = N0.normalitza(userIn.value);
-      const codi = codeIn.value.replace(/\D/g, '');
-      const dic = dicIn ? dicIn.value.trim() : '';
-      const cst = cstIn ? cstIn.value.trim() : '';
+      const usuari = N0.normalitza(campUsuari.get());
+      const codi = campAcces.get();
+      const sessioEscrita = campSessio ? campSessio.get() : '';
+      const dic = campDic ? campDic.get() : '';
+      const cst = campCst ? campCst.get() : '';
       const perfil = selPerfil ? selPerfil.value : '';
 
       /* Drecera del node 303: mana l'interruptor «sense Telegram». */
@@ -623,13 +732,20 @@
       }
       if (codi.length !== 6) {
         avis('El codi ha de tenir sis xifres.');
-        codeIn.focus();
+        if (codeIn) codeIn.focus();
         return;
       }
-      if (!N0.verifica(usuari, codi, nonce)) {
-        fallada('Codi incorrecte per a @' + usuari + '. Demana a @' + N0.BOT +
+      if (sessioEscrita.length !== 8) {
+        avis('Cal escriure el codi de sessió (8 caràcters) que apareix sota el botó.');
+        if (sessioIn) sessioIn.focus();
+        return;
+      }
+      if (!N0.verifica(usuari, codi, sessioEscrita)) {
+        fallada('Codi incorrecte per a @' + usuari + ' o codi de sessió que no correspon. Demana a @' + N0.BOT +
           ' el codi d\'aquesta sessió (' + nonce.toUpperCase() + '): l\'anterior ja no val.');
-        codeIn.select();
+        if (campAcces) campAcces.buida();
+        if (campSessio) campSessio.buida();
+        if (codeIn) codeIn.focus();
         return;
       }
       engega(usuari, 'telegram', null);

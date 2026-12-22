@@ -62,9 +62,18 @@
     }
   }
 
+  /* Desconnexió: el node anota l'esdeveniment a nom de l'usuari identificat,
+     sigui quina sigui la IP. Només compta si la sessió es va obrir en
+     aquesta mateixa càrrega de pàgina. */
+  function anotaDesconnexio() {
+    const n0 = window.NODE0;
+    if (n0 && n0.logConnexio) n0.logConnexio('desconnexio');
+  }
+
   function terminate(reason) {
     if (state !== 'active') return;
     state = 'halted';
+    anotaDesconnexio();
 
     const wasFullscreen = !!document.fullscreenElement;
     if (boot) boot.abort();
@@ -110,6 +119,9 @@
   };
 
   if (exitBtn) exitBtn.addEventListener('click', () => terminate('BUTTON'));
+
+  /* Tancar o recarregar la pàgina també és una desconnexió. */
+  addEventListener('pagehide', anotaDesconnexio);
 
   /* Fase de captura i abans de stasi.js: si l'avís anti-captures és visible,
      aquest ESC és seu i no tanca la sessió. */
