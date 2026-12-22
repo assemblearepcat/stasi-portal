@@ -365,7 +365,8 @@ async function desaRegistre(request, env, url) {
     navegador: text(cos.navegador, 400),
     idioma: text(cos.idioma, 40),
     pantalla: text(cos.pantalla, 40),
-    perfil: text(cos.perfil, 8)
+    perfil: text(cos.perfil, 8),
+    lloc: text(cos.lloc, 160)
   };
 
   await esquema(env);
@@ -524,9 +525,13 @@ async function connexionsEndpoint(request, env, url) {
   const { results } = await env.DB.prepare(
     'SELECT * FROM node0_connexions ORDER BY ts_utc ASC LIMIT 10000'
   ).all();
+  const { results: registres } = await env.DB.prepare(
+    'SELECT * FROM node0_registres ORDER BY ts_utc ASC LIMIT 5000'
+  ).all();
 
   const obertes = new Map();
   const llista = [];
+  const tempsPerUsuari = new Map();
   for (const r of (results || [])) {
     if (r.esdeveniment === 'desconnexio') {
       const o = obertes.get(r.usuari);
@@ -539,6 +544,7 @@ async function connexionsEndpoint(request, env, url) {
       continue;
     }
     const con = partsUtc(r.ts_utc);
+    const tCon = Date.parse(r.ts_utc);
     const fila = {
       com: r.metode === 'credencials' ? 'EMAIL' : 'TLG',
       metode: r.metode || '',
@@ -550,13 +556,52 @@ async function connexionsEndpoint(request, env, url) {
       hora_desconnexio: '',
       data: con.data,
       durada: '',
-      _t: Date.parse(r.ts_utc)
+      _t: tCon
     };
     llista.push(fila);
     obertes.set(r.usuari, fila);
+    if (!tempsPerUsuari.has(r.usuari)) tempsPerUsuari.set(r.usuari, []);
+    tempsPerUsuari.get(r.usuari).push(tCon);
   }
-  for (const f of llista) delete f._t;
-  llista.reverse();
+
+  /* També hi entra qualsevol usuari que hagi entrat al node (registre
+     d'accés), encara que no tingui cap esdeveniment de connexió. Si ja hi
+     ha una connexió del mateix usuari en aquell moment, no es duplica. */
+  for (const r of (registres || [])) {
+    const tReg = Date.parse(r.ts_utc);
+    const temps = tempsPerUsuari.get(r.usuari) || [];
+    if (isFinite(tReg) && temps.some(t => isFinite(t) && Math.abs(t - tReg) <= 120000)) continue;
+    let lloc = '';
+    try {
+      const d = r.dades ? JSON.parse(r.dades) : null;
+      if (d && typeof d === 'object') lloc = d.lloc || '';
+    } catch (e) {}
+    if (!lloc) lloc = [r.ciutat, r.pais].filter(Boolean).join(', ');
+    const con = partsUtc(r.ts_utc);
+    llista.push({
+      com: r.metode === 'credencials' ? 'EMAIL' : 'TLG',
+      metode: r.metode || '',
+      nom_user: r.usuari,
+      ip: r.ip_cf || r.ip || '',
+      poblacio: lloc,
+      data_connexio: con.data,
+      hora_connexio: con.hora,
+      hora_desconnexio: '',
+      data: con.data,
+      durada: '',
+      _t: tReg
+    });
+  }
+
+  llista.sort((a, b) => (b._t || 0) - (a._t || 0));
+  const camps = ['com', 'nom_user', 'ip', 'poblacio', 'data_connexio', 'hora_connexio', 'hora_desconnexio', 'data', 'durada'];
+  for (const f of llista) {
+    delete f._t;
+    for (const k of camps) {
+      const v = f[k];
+      if (v === null || v === undefined || v === '' || v === 'null') f[k] = '--';
+    }
+  }
 
   return json({ ok: true, connexions: llista, total: llista.length });
 }

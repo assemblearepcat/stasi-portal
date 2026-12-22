@@ -638,7 +638,8 @@
           const tr = document.createElement('tr');
           columnes.forEach(([, clau]) => {
             const td = document.createElement('td');
-            td.textContent = fila[clau] || '—';
+            const v = fila[clau];
+            td.textContent = (v === null || v === undefined || v === '' || v === 'null') ? '--' : String(v);
             tr.append(td);
           });
           cos.append(tr);
