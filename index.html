@@ -23,8 +23,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="stasi.css?v=11" />
-  <link rel="stylesheet" href="stasi-boot.css?v=17" />
+  <link rel="stylesheet" href="stasi.css?v=12" />
+  <link rel="stylesheet" href="stasi-boot.css?v=18" />
   <noscript><style>#boot-screen { display: none; }</style></noscript>
 </head>
 <body>
@@ -136,6 +136,7 @@
     <div class="window-dots"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
     <div class="fake-url-box"><span class="lock-icon">🔒</span><span>https://<span class="url-domain">stasi.gov.ct</span>/node-central</span></div>
     <div class="bar-actions">
+      <span class="usuari-connectat" id="usuari-connectat" title="Usuari connectat al node 0" aria-live="polite">···</span>
       <div class="status-badge">XARXA SOBIRANA · TLS 1.3</div>
       <button id="btn-tancar-sessio" type="button" title="Revoca la sessió i mostra el terminal del sistema (ESC durant la inicialització)">TANCAR SESSIÓ</button>
     </div>
@@ -333,10 +334,10 @@
     </div>
   </section>
 
-  <script src="db.node0.js?v=7"></script>
+  <script src="db.node0.js?v=8"></script>
   <script src="db.node303.js?v=4"></script>
-  <script src="stasi-boot.js?v=21"></script>
-  <script src="stasi-session.js?v=13"></script>
+  <script src="stasi-boot.js?v=22"></script>
+  <script src="stasi-session.js?v=14"></script>
   <script src="stasi.js?v=10"></script>
   <script src="stasi-fs.js?v=10"></script>
   <script>

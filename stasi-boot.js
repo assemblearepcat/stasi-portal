@@ -312,8 +312,10 @@
     return (metode === 'credencials' || n.indexOf('@') !== -1) ? n : '@' + n;
   }
   function pintaUsuari(usuari, metode) {
-    if (!userNote) return;
-    userNote.textContent = usuari ? etiquetaUsuari(usuari, metode) : '···';
+    const text = usuari ? etiquetaUsuari(usuari, metode) : '···';
+    if (userNote) userNote.textContent = text;
+    const cap = document.getElementById('usuari-connectat');
+    if (cap) cap.textContent = text;
   }
 
   /* Coordenades, IP i proveïdor d'accés. Si un servei falla, se'n prova un
@@ -629,7 +631,12 @@
       /* Accés concedit: el comptador torna a 4, com fa el node. */
       if (N0.reiniciaIntents) N0.reiniciaIntents(entorn());
       pintaUsuari(usuari, metode);
-      if (N0.logConnexio) N0.logConnexio('connexio');
+      if (N0.logConnexio) N0.logConnexio('connexio', {
+        lloc: lloc(),
+        coords: telemetria.coords,
+        ciutat: telemetria.ciutat,
+        pais: telemetria.pais
+      });
       entra();
     }).catch(() => entra());
   }
@@ -740,11 +747,17 @@
         if (sessioIn) sessioIn.focus();
         return;
       }
-      if (!N0.verifica(usuari, codi, sessioEscrita)) {
-        fallada('Codi incorrecte per a @' + usuari + ' o codi de sessió que no correspon. Demana a @' + N0.BOT +
+      if (sessioEscrita.toLowerCase() !== nonce) {
+        fallada('El codi de sessió no correspon a aquesta sessió. Escriu el codi de 8 caràcters que apareix a «SESSIÓ ' +
+          nonce.toUpperCase() + ' · CODI D\'UNA SOLA SESSIÓ».');
+        if (campSessio) campSessio.buida();
+        if (sessioIn) sessioIn.focus();
+        return;
+      }
+      if (!N0.verifica(usuari, codi, nonce)) {
+        fallada('Codi de sis xifres incorrecte per a @' + usuari + '. Demana a @' + N0.BOT +
           ' el codi d\'aquesta sessió (' + nonce.toUpperCase() + '): l\'anterior ja no val.');
         if (campAcces) campAcces.buida();
-        if (campSessio) campSessio.buida();
         if (codeIn) codeIn.focus();
         return;
       }

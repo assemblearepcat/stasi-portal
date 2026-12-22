@@ -52,6 +52,14 @@ body.embedded .stage { height: 100vh; margin-top: 0; }
   border: 1px solid rgba(0,229,255,0.35); padding: 3px 10px; border-radius: 4px; background: rgba(0,229,255,0.08);
 }
 .bar-actions { display: flex; align-items: center; gap: 10px; }
+/* Usuari connectat: sense fons i amb el perímetre blau cel intens */
+.usuari-connectat {
+  font-family: Consolas, monospace; font-size: 0.72rem; letter-spacing: 0.05em;
+  color: #eaf6ff; background: transparent;
+  border: 1px solid #2ad8ff; border-radius: 4px; padding: 3px 10px;
+  box-shadow: 0 0 12px rgba(42, 216, 255, 0.8), inset 0 0 8px rgba(42, 216, 255, 0.35);
+  white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis;
+}
 #btn-tancar-sessio {
   height: 24px;
   padding: 0 10px;
@@ -270,6 +278,7 @@ body.embedded .stage { height: 100vh; margin-top: 0; }
   gap: clamp(12px, 2.2vh, 22px);
 }
 .menu-slot { position: relative; display: flex; justify-content: center; }
+.menu-slot[hidden] { display: none !important; }
 .menu-key {
   width: clamp(34px, 4.8vh, 46px); aspect-ratio: 1; padding: 0;
   display: grid; place-items: center; border-radius: 50%; cursor: pointer;
@@ -288,6 +297,7 @@ body.embedded .stage { height: 100vh; margin-top: 0; }
   color: #02101f; background: var(--cyan-glow); border-color: #fff;
   box-shadow: 0 0 22px rgba(0, 229, 255, 0.65);
 }
+.menu-key[disabled] { opacity: 0.38; cursor: not-allowed; }
 /* Etiqueta absoluta sota el botó, com les esferes de l'inici */
 .menu-tip {
   position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%);
@@ -410,6 +420,47 @@ body.embedded .stage { height: 100vh; margin-top: 0; }
 .social-link svg { width: 13px; height: 13px; display: block; }
 .social-link:hover { color: #02101f; background: var(--cyan-glow); border-color: #fff; }
 
+/* Registre de connexions del node 0 (admin): modal flotant a la dreta */
+.connexions-modal {
+  position: fixed; top: 62px; right: 20px; z-index: 60;
+  width: min(920px, calc(100vw - 40px)); max-height: calc(100vh - 88px);
+  display: flex; flex-direction: column;
+  background: rgba(2, 11, 28, 0.96);
+  border: 1px solid var(--cyan-glow); border-radius: 12px;
+  box-shadow: 0 0 50px rgba(0, 140, 255, 0.55);
+  backdrop-filter: blur(14px);
+}
+.connexions-modal[hidden] { display: none !important; }
+.connexions-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 14px; background: rgba(0, 45, 105, 0.94);
+  border-bottom: 1px solid var(--glass-border); border-radius: 12px 12px 0 0;
+}
+.connexions-head h2 { font-family: Consolas, monospace; font-size: 0.8rem; color: var(--cyan-glow); }
+.connexions-estat {
+  padding: 7px 14px; font-family: Consolas, monospace; font-size: 0.62rem;
+  color: var(--text-muted); border-bottom: 1px dashed rgba(0, 229, 255, 0.16);
+}
+.connexions-scroll {
+  overflow: auto; max-height: calc(100vh - 190px); padding: 0 14px 12px;
+}
+.connexions-taula {
+  border-collapse: collapse; width: max-content; min-width: 100%;
+  font-family: Consolas, monospace; font-size: 0.68rem;
+}
+.connexions-taula th, .connexions-taula td {
+  padding: 6px 10px; border-bottom: 1px solid rgba(0, 229, 255, 0.14);
+  text-align: left; white-space: nowrap; color: var(--text-main);
+}
+.connexions-taula th {
+  position: sticky; top: 0; z-index: 1; background: #05203f;
+  color: var(--cyan-glow); letter-spacing: 0.08em; text-transform: uppercase;
+}
+.connexions-buida {
+  padding: 16px 4px; font-family: Consolas, monospace; font-size: 0.72rem;
+  line-height: 1.6; color: var(--text-muted);
+}
+
 /* Quart punt semàfor: tornar a l'inici */
 .dot-return {
   position: relative; width: 20px; height: 20px;
@@ -448,6 +499,7 @@ body.embedded .stage { height: 100vh; margin-top: 0; }
 @media (max-width: 720px) {
   .gov-browser-bar { padding: 0 12px; gap: 8px; }
   .status-badge { display: none; }
+  .usuari-connectat { max-width: 150px; font-size: 0.62rem; padding: 2px 7px; }
   .fake-url-box { padding: 5px 12px; font-size: 0.78rem; }
   #btn-tancar-sessio { padding: 0 7px; font-size: 0.64rem; letter-spacing: 0.04em; }
 }

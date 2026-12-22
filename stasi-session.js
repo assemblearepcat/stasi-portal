@@ -76,6 +76,7 @@
     anotaDesconnexio();
 
     const wasFullscreen = !!document.fullscreenElement;
+    if (window.NODE0 && window.NODE0.esborraAdminToken) window.NODE0.esborraAdminToken();
     if (boot) boot.abort();
     if (window.STASI_MATRIX) window.STASI_MATRIX.stop();
     document.documentElement.classList.add('session-halted');

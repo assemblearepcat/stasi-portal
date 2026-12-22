@@ -24,7 +24,7 @@
 (function (root) {
   'use strict';
 
-  var VERSIO = 3;
+  var VERSIO = 4;
   var BOT = 'regcens_assemblearepcat_bot';
   var CLAU_IDENTITAT = 'stasi.node0.identitat';
   var CLAU_REGISTRES = 'stasi.node0.registres';
@@ -44,6 +44,39 @@
     if (!m) return;
     try { m.setItem(clau, JSON.stringify(valor)); } catch (e) {}
   }
+
+  /* ------------------------------------------------------- administració
+     Només aquests perfils identificats poden consultar el registre de
+     connexions del node 0. El node comprova la mateixa llista quan lliura
+     el token d'un sol ús. */
+  var CLAU_ADMIN_TOKEN = 'stasi.node0.adminToken';
+  var ADMINS_TELEGRAM = ['arc_ct'];
+  var ADMINS_CORREU = ['assemblearepcat@proton.me'];
+
+  function magatzemSessio() {
+    try { return typeof sessionStorage !== 'undefined' ? sessionStorage : null; } catch (e) { return null; }
+  }
+  function esAdmin(usuari, metode) {
+    var n = normalitza(usuari);
+    if (metode === 'credencials' || n.indexOf('@') !== -1) {
+      return ADMINS_CORREU.indexOf(n) !== -1;
+    }
+    return ADMINS_TELEGRAM.indexOf(n) !== -1;
+  }
+  function desaAdminToken(token) {
+    var m = magatzemSessio();
+    if (!m) return;
+    try {
+      if (token) m.setItem(CLAU_ADMIN_TOKEN, String(token));
+      else m.removeItem(CLAU_ADMIN_TOKEN);
+    } catch (e) {}
+  }
+  function adminToken() {
+    var m = magatzemSessio();
+    if (!m) return '';
+    try { return m.getItem(CLAU_ADMIN_TOKEN) || ''; } catch (e) { return ''; }
+  }
+  function esborraAdminToken() { desaAdminToken(''); }
 
   function normalitza(usuari) {
     return String(usuari || '').trim().replace(/^@+/, '').replace(/\s+/g, '').toLowerCase();
@@ -315,6 +348,8 @@
       }
       desa(CLAU_IDENTITAT, { usuari: n, metode: rec.metode, ts_utc: rec.ts_utc });
       if (res && res.ok) marcaSincronitzat(rec.id);
+      if (res && res.adminToken) desaAdminToken(res.adminToken);
+      else if (res && res.ok === true) desaAdminToken('');
       return { ok: true, id: rec.id, sincronitzat: !!(res && res.ok) };
     });
   }
@@ -335,7 +370,7 @@
      l'esdeveniment al node. La desconnexió només es pot anotar si abans
      s'ha anotat la connexió en aquesta mateixa càrrega de pàgina. */
   var sessioOberta = false;
-  function logConnexio(esdeveniment) {
+  function logConnexio(esdeveniment, extra) {
     var event = esdeveniment === 'desconnexio' ? 'desconnexio' : 'connexio';
     if (event === 'connexio') {
       sessioOberta = true;
@@ -351,6 +386,12 @@
       metode: ident.metode || '',
       ts_utc: new Date().toISOString()
     };
+    if (extra && typeof extra === 'object') {
+      var camps = ['lloc', 'coords', 'ciutat', 'pais'];
+      for (var i = 0; i < camps.length; i++) {
+        if (extra[camps[i]]) cos[camps[i]] = String(extra[camps[i]]);
+      }
+    }
     var text = JSON.stringify(cos);
     try {
       if (event === 'desconnexio' && root.navigator && root.navigator.sendBeacon) {
@@ -401,6 +442,10 @@
     registra: registra,
     registres: registres,
     etiquetaUsuari: etiquetaUsuari,
+    esAdmin: esAdmin,
+    adminToken: adminToken,
+    desaAdminToken: desaAdminToken,
+    esborraAdminToken: esborraAdminToken,
     logConnexio: logConnexio,
     exportaJs: exportaJs
   };

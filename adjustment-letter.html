@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>STASI | Carta d'ajustament · Serveis Secrets d'Intel·ligència</title>
-  <link rel="stylesheet" href="stasi.css?v=11" />
+  <link rel="stylesheet" href="stasi.css?v=12" />
   <!-- El node 0 només s'obre amb una identitat verificada al boot-0. -->
-  <script src="db.node0.js?v=6"></script>
+  <script src="db.node0.js?v=8"></script>
   <script>
     try {
       if (!window.NODE0 || !window.NODE0.identitat()) location.replace('index.html');
@@ -27,7 +27,10 @@
       <span class="dot active"></span><span class="dot"></span><span class="dot"></span>
     </div>
     <div class="fake-url-box"><span class="lock-icon">🔒</span><span>https://<span class="url-domain">stasi.gov.ct</span>/ajustament</span></div>
-    <div class="status-badge">CARTA D'AJUSTAMENT · TLS 1.3</div>
+    <div class="bar-actions">
+      <span class="usuari-connectat" id="usuari-connectat" title="Usuari connectat al node 0" aria-live="polite">···</span>
+      <div class="status-badge">CARTA D'AJUSTAMENT · TLS 1.3</div>
+    </div>
   </header>
 
   <main class="stage letter-stage">
@@ -71,6 +74,12 @@
             </button>
             <span class="menu-tip">Treballant a la STASI</span>
           </div>
+          <div class="menu-slot" id="slot-connexions" hidden>
+            <button class="menu-key" type="button" id="boto-connexions" aria-label="Connexions del node 0 (admin)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6"/><path d="M4.5 12v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/></svg>
+            </button>
+            <span class="menu-tip">Connexions del node · admin</span>
+          </div>
           <div class="menu-slot">
             <button class="menu-key" type="button" data-menu="agent" aria-label="Esdevenir agent">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10.6" r="2.4"/><path d="M5.7 16.4c.6-2 1.8-3 3.3-3s2.7 1 3.3 3M14.4 9.6h4M14.4 12.8h4"/></svg>
@@ -97,6 +106,15 @@
       </div>
     </section>
   </main>
+
+  <section class="connexions-modal" id="modal-connexions" hidden role="dialog" aria-modal="true" aria-label="Registre de connexions del node 0">
+    <div class="connexions-head">
+      <h2>// NODE 0 · REGISTRE DE CONNEXIONS</h2>
+      <button class="close-btn" type="button" id="tancar-connexions" aria-label="Tancar">✕</button>
+    </div>
+    <p class="connexions-estat" id="connexions-estat"></p>
+    <div class="connexions-scroll" id="connexions-scroll"></div>
+  </section>
 
   <script src="stasi.js?v=9"></script>
   <script src="stasi-fs.js?v=9"></script>
@@ -397,7 +415,7 @@
     const panelTitle = document.getElementById('submenu-title');
     const panelContent = document.getElementById('submenu-content');
     const panelStatus = document.getElementById('submenu-status');
-    const keys = document.querySelectorAll('.menu-key');
+    const keys = document.querySelectorAll('.menu-key[data-menu]');
 
     function text(tag, className, content) {
       const el = document.createElement(tag);
@@ -542,6 +560,146 @@
         showSection(id);
       });
     });
+
+    /* ---------------------------------------------------- admin · connexions
+       El botó només apareix per a l'administrador identificat. L'accés a les
+       dades necessita un token d'un sol ús que el node lliura en iniciar
+       sessió; després de consultar-lo, en canviar de botó del menú o en
+       recarregar la pàgina, el botó queda inert fins a una nova sessió. */
+    (function adminConnexions() {
+      const N0 = window.NODE0;
+      const boto = document.getElementById('boto-connexions');
+      const slot = document.getElementById('slot-connexions');
+      const modal = document.getElementById('modal-connexions');
+      const scroll = document.getElementById('connexions-scroll');
+      const estat = document.getElementById('connexions-estat');
+      const tancar = document.getElementById('tancar-connexions');
+      if (!boto || !slot || !modal || !scroll || !estat) return;
+
+      /* Recarregar invalida el token temporal de consulta. */
+      try {
+        const nav = performance.getEntriesByType('navigation')[0];
+        if (nav && nav.type === 'reload' && N0 && N0.esborraAdminToken) N0.esborraAdminToken();
+      } catch (e) {}
+
+      const elUsuari = document.getElementById('usuari-connectat');
+      const ident = N0 && N0.identitat ? N0.identitat() : null;
+      if (elUsuari && ident && ident.usuari && N0.etiquetaUsuari) {
+        elUsuari.textContent = N0.etiquetaUsuari(ident.usuari, ident.metode);
+      }
+
+      function esAdmin() {
+        return !!(N0 && ident && N0.esAdmin && N0.esAdmin(ident.usuari, ident.metode));
+      }
+      function actualitza() {
+        const admin = esAdmin();
+        slot.hidden = !admin;
+        boto.disabled = !admin || !(N0.adminToken && N0.adminToken());
+        boto.title = admin
+          ? (boto.disabled ? 'Cal iniciar sessió de nou per consultar el registre' : 'Obre el registre de connexions del node 0')
+          : 'Només administrador';
+      }
+      function obre() {
+        modal.hidden = false;
+        modal.setAttribute('aria-hidden', 'false');
+      }
+      function tanca() {
+        modal.hidden = true;
+        modal.setAttribute('aria-hidden', 'true');
+      }
+      function pinta(llista) {
+        scroll.textContent = '';
+        if (!llista.length) {
+          const p = document.createElement('p');
+          p.className = 'connexions-buida';
+          p.textContent = 'Encara no hi ha cap connexió registrada.';
+          scroll.append(p);
+          return;
+        }
+        const columnes = [
+          ['COM', 'com'], ['USUARI', 'nom_user'], ['IP', 'ip'], ['POBLACIÓ', 'poblacio'],
+          ['DATA CONNEXIÓ', 'data_connexio'], ['HORA CONNEXIÓ (UTC)', 'hora_connexio'],
+          ['HORA DESCONNEXIÓ (UTC)', 'hora_desconnexio'], ['DATA (aaaa/mm/dd)', 'data'],
+          ['DURADA', 'durada']
+        ];
+        const taula = document.createElement('table');
+        taula.className = 'connexions-taula';
+        const cap = document.createElement('thead');
+        const trCap = document.createElement('tr');
+        columnes.forEach(([titol]) => {
+          const th = document.createElement('th');
+          th.textContent = titol;
+          trCap.append(th);
+        });
+        cap.append(trCap);
+        taula.append(cap);
+        const cos = document.createElement('tbody');
+        llista.forEach(fila => {
+          const tr = document.createElement('tr');
+          columnes.forEach(([, clau]) => {
+            const td = document.createElement('td');
+            td.textContent = fila[clau] || '—';
+            tr.append(td);
+          });
+          cos.append(tr);
+        });
+        taula.append(cos);
+        scroll.append(taula);
+      }
+
+      tancar.addEventListener('click', tanca);
+
+      boto.addEventListener('click', async () => {
+        if (!esAdmin()) return;
+        const token = N0.adminToken();
+        if (!token) {
+          estat.textContent = 'Cal iniciar sessió de nou com a administrador per obrir aquesta consulta.';
+          pinta([]);
+          obre();
+          return;
+        }
+        scroll.textContent = '';
+        estat.textContent = 'Consultant el registre de connexions del node 0…';
+        obre();
+        let res = null, dades = null;
+        try {
+          res = await fetch('/api/node0/connexions', {
+            method: 'GET',
+            headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+            credentials: 'same-origin',
+            cache: 'no-store'
+          });
+          dades = await res.json().catch(() => null);
+        } catch (e) { dades = null; }
+        N0.esborraAdminToken();
+        actualitza();
+        if (!res || !res.ok || !dades || !dades.ok) {
+          estat.textContent = (dades && dades.motiu === 'TOKEN_USAT')
+            ? 'Aquest registre ja s\'ha consultat en aquesta sessió. Cal iniciar sessió de nou.'
+            : 'No s\'ha pogut obtenir el registre de connexions del node 0.';
+          pinta([]);
+          return;
+        }
+        const llista = dades.connexions || [];
+        estat.textContent = llista.length + ' connexions · hores en UTC (00:00:00 Zulú)';
+        pinta(llista);
+      });
+
+      /* Un canvi de botó dins del mateix menú també invalida la consulta. */
+      keys.forEach(key => {
+        key.addEventListener('click', () => {
+          if (N0 && N0.esborraAdminToken) N0.esborraAdminToken();
+          tanca();
+          actualitza();
+        });
+      });
+
+      addEventListener('pagehide', () => {
+        if (N0 && N0.esborraAdminToken) N0.esborraAdminToken();
+      });
+
+      actualitza();
+    })();
   </script>
 </body>
 </html>

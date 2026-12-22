@@ -2,6 +2,7 @@
    STASI — Worker del lloc: assets estàtics + API del node 0
    POST /api/node0/registre   alta d'un accés verificat (D1, binding DB)
    GET  /api/node0/registre.js exportació del registre (clau d'administració)
+   GET  /api/node0/connexions registre de connexions (token admin d'un sol ús)
    ========================================================================== */
 
 const CAPS = {
@@ -75,11 +76,24 @@ async function esquema(env) {
       ip_cf TEXT,
       coords TEXT,
       ciutat TEXT,
-      pais TEXT
+      pais TEXT,
+      lloc TEXT
     )`
   ).run();
   await env.DB.prepare(
     'CREATE INDEX IF NOT EXISTS node0_connexions_usuari ON node0_connexions (usuari, ts_utc)'
+  ).run();
+  /* Migració: la població amb nomenclatura de la Confederació. */
+  try {
+    await env.DB.prepare('ALTER TABLE node0_connexions ADD COLUMN lloc TEXT').run();
+  } catch (e) {}
+  /* Tokens d'administració d'un sol ús (consulta del registre de connexions). */
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS node0_admin_tokens (
+      jti TEXT PRIMARY KEY,
+      usuari TEXT,
+      ts_utc TEXT
+    )`
   ).run();
   esquemaFet = true;
 }
@@ -193,6 +207,89 @@ function igual(a, b) {
   let dif = 0;
   for (let i = 0; i < x.length; i++) dif |= x.charCodeAt(i) ^ y.charCodeAt(i);
   return dif === 0;
+}
+
+/* ------------------------------------------------------- administració
+   Només aquests perfils identificats poden consultar el registre de
+   connexions del node 0. El token és signat (HMAC-SHA256) i d'un sol ús. */
+const ADMINS = { telegram: ['@arc_ct'], correu: ['assemblearepcat@proton.me'] };
+
+function esAdminEtiqueta(etiqueta) {
+  const e = String(etiqueta || '').trim().toLowerCase();
+  return ADMINS.telegram.indexOf(e) !== -1 || ADMINS.correu.indexOf(e) !== -1;
+}
+
+function b64url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+function textB64url(text) {
+  return b64url(new TextEncoder().encode(text));
+}
+function deB64url(text) {
+  const base = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(base + '==='.slice((base.length + 3) % 4));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+async function hmacAdmin(secret, text) {
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
+  return b64url(new Uint8Array(sig));
+}
+
+/* Secret del token: si no ve de l'entorn, el genera el node i el desa a D1. */
+async function secretAdmin(env) {
+  if (env.NODE0_ADMIN_SECRET) return env.NODE0_ADMIN_SECRET;
+  if (!env.DB) return '';
+  await esquema(env);
+  const fila = await env.DB.prepare(
+    'SELECT valor FROM node0_config WHERE clau = ?'
+  ).bind('admin_token_secret').first();
+  if (fila && fila.valor) return fila.valor;
+  const nou = 'adm_' + crypto.randomUUID().replace(/-/g, '') +
+    crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+  await env.DB.prepare(
+    'INSERT OR REPLACE INTO node0_config (clau, valor, ts_utc) VALUES (?,?,?)'
+  ).bind('admin_token_secret', nou, new Date().toISOString()).run();
+  return nou;
+}
+
+async function creaTokenAdmin(env, etiqueta) {
+  const secret = await secretAdmin(env);
+  if (!secret) return null;
+  const payload = textB64url(JSON.stringify({
+    u: etiqueta,
+    exp: Date.now() + 15 * 60 * 1000,
+    jti: crypto.randomUUID()
+  }));
+  return payload + '.' + (await hmacAdmin(secret, payload));
+}
+
+async function validaTokenAdmin(env, token) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const secret = await secretAdmin(env);
+  if (!secret) return null;
+  const esperat = await hmacAdmin(secret, parts[0]);
+  if (esperat.length !== parts[1].length) return null;
+  let dif = 0;
+  for (let i = 0; i < esperat.length; i++) dif |= esperat.charCodeAt(i) ^ parts[1].charCodeAt(i);
+  if (dif !== 0) return null;
+  let dades = null;
+  try {
+    dades = JSON.parse(new TextDecoder().decode(deB64url(parts[0])));
+  } catch (e) { return null; }
+  if (!dades || !dades.jti || typeof dades.exp !== 'number') return null;
+  if (Date.now() > dades.exp) return null;
+  if (!esAdminEtiqueta(dades.u)) return null;
+  return dades;
 }
 
 /* Valida DIC i CST contra el registre privat. Retorna el motiu o null. */
@@ -330,7 +427,14 @@ async function desaRegistre(request, env, url) {
   /* Accés concedit: la IP recupera el comptador sencer. */
   await comptaIntents(env, ipCf, true);
 
-  return json({ ok: true, id: id });
+  /* Administrador identificat: el node lliura un token d'un sol ús per
+     consultar el registre de connexions. La resta d'usuaris no en reben. */
+  const admin = metode === 'credencials'
+    ? (etiqueta === 'assemblearepcat@proton.me' && String(cos.perfil || '').toLowerCase() === 'ad')
+    : etiqueta === '@arc_ct';
+  const adminToken = admin ? await creaTokenAdmin(env, etiqueta) : null;
+
+  return json({ ok: true, id: id, admin: admin, adminToken: adminToken });
 }
 
 /* Connexió / desconnexió a nom de l'usuari identificat: @perfil de Telegram
@@ -357,9 +461,12 @@ async function desaConnexio(request, env, url) {
 
   const esdeveniment = cos.esdeveniment === 'desconnexio' ? 'desconnexio' : 'connexio';
   await esquema(env);
+  const ciutat = text(cos.ciutat, 120);
+  const pais = text(cos.pais, 120);
+  const lloc = text(cos.lloc, 160) || [ciutat, pais].filter(Boolean).join(', ');
   await env.DB.prepare(
-    `INSERT INTO node0_connexions (id, ts_utc, usuari, metode, esdeveniment, ip_cf, coords, ciutat, pais)
-     VALUES (?,?,?,?,?,?,?,?,?)`
+    `INSERT INTO node0_connexions (id, ts_utc, usuari, metode, esdeveniment, ip_cf, coords, ciutat, pais, lloc)
+     VALUES (?,?,?,?,?,?,?,?,?,?)`
   ).bind(
     crypto.randomUUID(),
     text(cos.ts_utc, 40) || new Date().toISOString(),
@@ -368,11 +475,90 @@ async function desaConnexio(request, env, url) {
     esdeveniment,
     request.headers.get('cf-connecting-ip') || '',
     text(cos.coords, 80),
-    text(cos.ciutat, 120),
-    text(cos.pais, 120)
+    ciutat,
+    pais,
+    lloc
   ).run();
 
   return json({ ok: true, esdeveniment: esdeveniment, usuari: etiqueta });
+}
+
+function partsUtc(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return { data: '', hora: '' };
+  const p = n => String(n).padStart(2, '0');
+  return {
+    data: d.getUTCFullYear() + '/' + p(d.getUTCMonth() + 1) + '/' + p(d.getUTCDate()),
+    hora: p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':' + p(d.getUTCSeconds())
+  };
+}
+function duradaHms(ms) {
+  if (!isFinite(ms) || ms < 0) return '';
+  const s = Math.floor(ms / 1000);
+  const p = n => String(n).padStart(2, '0');
+  return p(Math.floor(s / 3600)) + ':' + p(Math.floor((s % 3600) / 60)) + ':' + p(s % 60);
+}
+
+/* Registre de connexions per a l'administrador identificat. Cada connexió es
+   emparella amb la seva desconnexió (mateix usuari) per donar l'hora de sortida
+   i la durada. El token és d'un sol ús: aquesta via no es pot repetir. */
+async function connexionsEndpoint(request, env, url) {
+  if (request.method !== 'GET') return json({ ok: false, motiu: 'METODE_NO_PERMES' }, 405);
+  if (!env.DB) return json({ ok: false, motiu: 'SENSE_BASE_DE_DADES' }, 503);
+
+  const auth = request.headers.get('authorization') || '';
+  const token = auth.toLowerCase().startsWith('bearer ')
+    ? auth.slice(7).trim()
+    : (url.searchParams.get('token') || '');
+  const dades = await validaTokenAdmin(env, token);
+  if (!dades) return json({ ok: false, motiu: 'TOKEN_NO_VALID' }, 403);
+
+  await esquema(env);
+  const consum = await env.DB.prepare(
+    'INSERT OR IGNORE INTO node0_admin_tokens (jti, usuari, ts_utc) VALUES (?,?,?)'
+  ).bind(dades.jti, dades.u, new Date().toISOString()).run();
+  if (!consum || !consum.meta || !consum.meta.changes) {
+    return json({ ok: false, motiu: 'TOKEN_USAT' }, 403);
+  }
+
+  const { results } = await env.DB.prepare(
+    'SELECT * FROM node0_connexions ORDER BY ts_utc ASC LIMIT 10000'
+  ).all();
+
+  const obertes = new Map();
+  const llista = [];
+  for (const r of (results || [])) {
+    if (r.esdeveniment === 'desconnexio') {
+      const o = obertes.get(r.usuari);
+      if (!o) continue;
+      const des = partsUtc(r.ts_utc);
+      const tDes = Date.parse(r.ts_utc);
+      o.hora_desconnexio = des.hora;
+      o.durada = isFinite(tDes) ? duradaHms(tDes - o._t) : '';
+      obertes.delete(r.usuari);
+      continue;
+    }
+    const con = partsUtc(r.ts_utc);
+    const fila = {
+      com: r.metode === 'credencials' ? 'EMAIL' : 'TLG',
+      metode: r.metode || '',
+      nom_user: r.usuari,
+      ip: r.ip_cf || '',
+      poblacio: r.lloc || [r.ciutat, r.pais].filter(Boolean).join(', '),
+      data_connexio: con.data,
+      hora_connexio: con.hora,
+      hora_desconnexio: '',
+      data: con.data,
+      durada: '',
+      _t: Date.parse(r.ts_utc)
+    };
+    llista.push(fila);
+    obertes.set(r.usuari, fila);
+  }
+  for (const f of llista) delete f._t;
+  llista.reverse();
+
+  return json({ ok: true, connexions: llista, total: llista.length });
 }
 
 async function exportaRegistre(request, env, url) {
@@ -388,9 +574,14 @@ async function exportaRegistre(request, env, url) {
   const { results } = await env.DB.prepare(
     'SELECT * FROM node0_registres ORDER BY ts_utc ASC LIMIT 5000'
   ).all();
+  const { results: connexions } = await env.DB.prepare(
+    'SELECT * FROM node0_connexions ORDER BY ts_utc ASC LIMIT 10000'
+  ).all();
 
   const cos = '/* STASI · NODE 0 — exportació del registre d\'accés */\n' +
-    'export const NODE0_REGISTRES = ' + JSON.stringify(results || [], null, 2) + ';\n';
+    'export const NODE0_REGISTRES = ' + JSON.stringify(results || [], null, 2) + ';\n' +
+    '\n/* STASI · NODE 0 — exportació del registre de connexions */\n' +
+    'export const NODE0_CONNEXIONS = ' + JSON.stringify(connexions || [], null, 2) + ';\n';
 
   return new Response(cos, {
     status: 200,
@@ -586,6 +777,7 @@ export default {
     if (url.pathname === '/api/node0/registre.js') return exportaRegistre(request, env, url);
     if (url.pathname === '/api/node0/intent') return intentsEndpoint(request, env, url);
     if (url.pathname === '/api/node0/connexio') return desaConnexio(request, env, url);
+    if (url.pathname === '/api/node0/connexions') return connexionsEndpoint(request, env, url);
     if (url.pathname === '/api/telegram/webhook') return telegramWebhook(request, env);
     if (url.pathname === '/api/telegram/setup') return telegramSetup(request, env, url);
 
