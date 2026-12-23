@@ -43,10 +43,10 @@
       <div class="letter-console">
         <nav class="letter-menu letter-menu-left" aria-label="Apartats de la carta (esquerra)">
           <div class="menu-slot">
-            <button class="menu-key" type="button" data-menu="inici" aria-label="Inici">
+            <button class="menu-key" type="button" data-menu="inici" aria-label="Node central">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.7l6-.8z"/></svg>
             </button>
-            <span class="menu-tip">Inici</span>
+            <span class="menu-tip">Node central</span>
           </div>
           <div class="menu-slot">
             <button class="menu-key" type="button" data-menu="sobre" aria-label="Sobre nosaltres">
@@ -564,7 +564,7 @@
     keys.forEach(key => {
       key.addEventListener('click', () => {
         const id = key.dataset.menu;
-        if (id === 'inici') { location.href = 'index.html?boot=0'; return; }
+        if (id === 'inici') { location.href = '/node-central'; return; }
         keys.forEach(other => other.classList.toggle('active', other === key));
         showSection(id);
       });

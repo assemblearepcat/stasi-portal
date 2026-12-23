@@ -24,7 +24,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="stasi.css?v=13" />
-  <link rel="stylesheet" href="stasi-boot.css?v=18" />
+  <link rel="stylesheet" href="stasi-boot.css?v=19" />
   <noscript><style>#boot-screen { display: none; }</style></noscript>
 </head>
 <body>
@@ -105,11 +105,13 @@
                 <span class="boot-check-text">sense Telegram</span>
               </label>
               <select class="boot-select" id="boot-perfil" aria-label="Perfil !user">
-                <option value="">null</option>
+                <option value=""></option>
                 <option value="ad">ad · admin (4)</option>
                 <option value="fx">fx · funcionari (3)</option>
                 <option value="at">at · autoritzat (2)</option>
+                <option value="vd">vd (5)</option>
               </select>
+              <button class="boot-info-btn" id="boot-perfil-info" type="button" aria-label="Informació dels perfils (!user)" title="Què vol dir cada perfil?">i</button>
             </div>
             <div class="boot-cred-grid">
               <div class="boot-cred-cell boot-cred-dic">
@@ -128,6 +130,20 @@
           <button class="boot-continue" id="boot-continue" type="submit">CONTINUAR</button>
         </form>
         <p class="boot-alt">Sense compte de Telegram, activeu <strong>sense Telegram</strong> i entreu amb el DIC i el CST registrats. <a href="https://telegram.org/" target="_blank" rel="noopener noreferrer">Descarrega Telegram</a> i inicia-hi sessió.</p>
+      </div>
+    </div>
+
+    <div class="boot-submodal" id="boot-perfil-modal" hidden role="dialog" aria-modal="true" aria-label="Informació dels perfils !user">
+      <div class="boot-submodal-box">
+        <h3>PERFILS !USER</h3>
+        <ul>
+          <li><b>vd (5)</b> · agent de verificació desenvolupada</li>
+          <li><b>ad (4)</b> · admin</li>
+          <li><b>fx (3)</b> · funcionari</li>
+          <li><b>at (2)</b> · autoritzat</li>
+          <li><b>— (1)</b> · sense perfil</li>
+        </ul>
+        <button class="boot-submodal-close" id="boot-perfil-tanca" type="button">TANCAR</button>
       </div>
     </div>
   </div>
@@ -335,8 +351,8 @@
   </section>
 
   <script src="db.node0.js?v=11"></script>
-  <script src="db.node303.js?v=4"></script>
-  <script src="stasi-boot.js?v=22"></script>
+  <script src="db.node303.js?v=5"></script>
+  <script src="stasi-boot.js?v=23"></script>
   <script src="stasi-session.js?v=14"></script>
   <script src="stasi.js?v=10"></script>
   <script src="stasi-fs.js?v=10"></script>

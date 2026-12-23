@@ -507,7 +507,7 @@ async function desaRegistre(request, env, url) {
       return json({ ok: false, motiu: 'CORREU_NO_PERMES' }, 400);
     }
     const perfilTriat = text(cos.perfil, 8).toLowerCase();
-    if (!/^(ad|fx|at)$/.test(perfilTriat)) {
+    if (!/^(ad|fx|at|vd)$/.test(perfilTriat)) {
       return json({ ok: false, motiu: 'PERFIL_NO_VALID' }, 400);
     }
     /* El DIC i el CST només es poden validar aquí, mai al navegador. */
@@ -984,6 +984,11 @@ async function telegramSetup(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    /* Pàgina principal (node central) i inici comparteixen l'index.html. */
+    if (url.pathname === '/node-central' || url.pathname === '/node-central/') {
+      return env.ASSETS.fetch(new Request(new URL('/', url), request));
+    }
 
     if (url.pathname === '/api/node0/registre') return desaRegistre(request, env, url);
     if (url.pathname === '/api/node0/registre.js') return exportaRegistre(request, env, url);

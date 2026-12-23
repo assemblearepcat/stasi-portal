@@ -10,7 +10,8 @@
    el node no deixa entrar: aquest fitxer no pot confirmar cap credencial.
 
    Perfils !user i prelació (número més alt, més prelació):
-     ad · admin (4) · fx · funcionari (3) · at · autoritzat (2) · null (1)
+     vd · agent de verificació desenvolupada (5) · ad · admin (4) ·
+     fx · funcionari (3) · at · autoritzat (2) · null (1)
    «null» no és cap perfil: obliga a triar-lo expressament.
 
    Només s'admeten correus de Proton. Cap altre proveïdor (Gmail, webmail,
@@ -26,6 +27,7 @@
 
   /* Perfils !user i la seva prelació. */
   var PERFILS = [
+    { codi: 'vd', nom: 'agent de verificació desenvolupada', prelacio: 5 },
     { codi: 'ad', nom: 'admin', prelacio: 4 },
     { codi: 'fx', nom: 'funcionari', prelacio: 3 },
     { codi: 'at', nom: 'autoritzat', prelacio: 2 },
@@ -90,7 +92,7 @@
       case 'NO_REGISTRAT':
         return 'Aquest correu no consta al registre del node 303.';
       case 'PERFIL_NO_VALID':
-        return 'Seleccioneu el perfil (!user): «null» no és cap perfil.';
+        return 'Seleccioneu el perfil (!user).';
       default:
         return 'Credencials no vàlides.';
     }

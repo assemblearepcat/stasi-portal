@@ -44,6 +44,9 @@
   const cstIn = document.getElementById('boot-cst');
   const checkSense = document.getElementById('boot-sensetelegram');
   const selPerfil = document.getElementById('boot-perfil');
+  const perfilInfo = document.getElementById('boot-perfil-info');
+  const perfilModal = document.getElementById('boot-perfil-modal');
+  const perfilTanca = document.getElementById('boot-perfil-tanca');
   const intentsEl = document.getElementById('boot-intents');
   const intentsCercle = document.getElementById('boot-intents-cercle');
   const msgEl = document.getElementById('boot-msg');
@@ -107,9 +110,9 @@
      El camp d'usuari (Telegram o correu) s'anonimitza amb un asterisc per
      caràcter quan es deixa el camp. Els camps de codi (codi d'accés, codi
      de sessió, DIC i CST) s'anonimitzen progressivament: cada caràcter es
-     veu 3 segons i després passa a ser un asterisc, mentre es continua
+     veu 1,33 segons i després passa a ser un asterisc, mentre es continua
      podent escriure. El valor real no viu al DOM. */
-  const RETARD_MASCA = 3000;
+  const RETARD_MASCA = 1333;
 
   function campAnonim(input) {
     let real = '';
@@ -569,7 +572,7 @@
     if (locateAbort) locateAbort.abort();
     fullscreen();
     const cami = location.pathname.replace(/\/+$/, '');
-    if (cami && !/\/index\.html$/.test(cami)) {
+    if (cami && !/(\/index\.html|\/node-central)$/.test(cami)) {
       location.assign('index.html');
       return;
     }
@@ -641,7 +644,7 @@
     }).catch(() => entra());
   }
 
-  /* Via 2: credencials del node 303 (perfils ad, fx i at sense Telegram).
+  /* Via 2: credencials del node 303 (perfils ad, fx, vd i at sense Telegram).
      Aquí només es comprova el format i que les caselles no siguin buides:
      el DIC i el CST els valida el node, que és l'únic que té el registre. */
   function perCredencials(usuari, dic, cst, perfil) {
@@ -691,6 +694,20 @@
     if (dicIn) dicIn.addEventListener('input', () => { if (campDic.get()) activaSense(); });
     if (cstIn) cstIn.addEventListener('input', () => { if (campCst.get()) activaSense(); });
     if (selPerfil) selPerfil.addEventListener('change', () => { if (selPerfil.value) activaSense(); });
+  }
+
+  /* Cercle d'informació del desplegable de perfils: obre un submodal amb el
+     significat de cada perfil (!user). */
+  if (perfilInfo && perfilModal) {
+    perfilInfo.addEventListener('click', () => { perfilModal.hidden = false; });
+    if (perfilTanca) perfilTanca.addEventListener('click', () => { perfilModal.hidden = true; });
+    perfilModal.addEventListener('click', e => { if (e.target === perfilModal) perfilModal.hidden = true; });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !perfilModal.hidden) {
+        perfilModal.hidden = true;
+        e.stopImmediatePropagation();
+      }
+    }, true);
   }
 
   if (botBtn) {
