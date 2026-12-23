@@ -564,7 +564,7 @@
     keys.forEach(key => {
       key.addEventListener('click', () => {
         const id = key.dataset.menu;
-        if (id === 'inici') { location.href = '/node-central'; return; }
+        if (id === 'inici') { location.href = '/node-central?boot=0'; return; }
         keys.forEach(other => other.classList.toggle('active', other === key));
         showSection(id);
       });

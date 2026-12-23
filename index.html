@@ -7,11 +7,14 @@
   <script>
     /* El control d'accés del node 0 s'aplica a cada càrrega: no es pot
        arribar al contingut sense verificar l'usuari de Telegram. Només
-       s'omet en desenvolupament local (?boot=0 a localhost). */
+       s'omet amb ?boot=0 quan la identitat ja està verificada en aquest
+       navegador (tornada des de la carta d'ajustament) o en localhost. */
     try {
       const params = new URLSearchParams(location.search);
       const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-      if (local && params.get('boot') === '0') {
+      let ident = null;
+      try { ident = JSON.parse(localStorage.getItem('stasi.node0.identitat') || 'null'); } catch (e) {}
+      if (params.get('boot') === '0' && (local || (ident && ident.usuari))) {
         document.documentElement.classList.add('boot-skip');
       }
       /* ?boot=0 és un salt d'un sol ús: en treiem el paràmetre perquè
@@ -356,6 +359,19 @@
   <script src="stasi-session.js?v=14"></script>
   <script src="stasi.js?v=10"></script>
   <script src="stasi-fs.js?v=10"></script>
+  <script>
+    /* Tornada des de la carta d'ajustament sense passar pel boot: mostra
+       igualment el nom de l'usuari identificat a la barra. */
+    (function () {
+      if (!document.documentElement.classList.contains('boot-skip')) return;
+      const el = document.getElementById('usuari-connectat');
+      const N0 = window.NODE0;
+      const ident = N0 && N0.identitat ? N0.identitat() : null;
+      if (el && ident && ident.usuari && N0.etiquetaUsuari) {
+        el.textContent = N0.etiquetaUsuari(ident.usuari, ident.metode);
+      }
+    })();
+  </script>
   <script>
     let topZ = 100;
     function openModal(id) {
