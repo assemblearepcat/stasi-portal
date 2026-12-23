@@ -236,6 +236,17 @@ function esAdminEtiqueta(etiqueta) {
   return ADMINS.telegram.indexOf(e) !== -1 || ADMINS.correu.indexOf(e) !== -1;
 }
 
+/* Admin o funcionari: els àlies fixes, o qualsevol correu registrat al node
+   303 amb perfil AD, FX o VD. Els perfils at/null no hi entren. */
+function esAdminRegistre(env, etiqueta) {
+  if (esAdminEtiqueta(etiqueta)) return true;
+  const e = String(etiqueta || '').trim().toLowerCase();
+  const registre = registre303(env);
+  const fitxa = registre && registre[e];
+  if (!fitxa || !fitxa.dic || !fitxa.cst) return false;
+  return PERFILS_ADMIN.indexOf(String(fitxa.perfil || '').toLowerCase()) !== -1;
+}
+
 function b64url(bytes) {
   let bin = '';
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -305,7 +316,7 @@ async function validaTokenAdmin(env, token) {
   } catch (e) { return null; }
   if (!dades || !dades.jti || typeof dades.exp !== 'number') return null;
   if (Date.now() > dades.exp) return null;
-  if (!esAdminEtiqueta(dades.u)) return null;
+  if (!esAdminRegistre(env, dades.u)) return null;
   return dades;
 }
 
@@ -412,16 +423,16 @@ async function codiAdminEndpoint(request, env, url) {
   } catch (e) {
     return json({ ok: false, motiu: 'COS_NO_VALID' }, 400);
   }
-  const accio = cos.accio === 'reenvia' ? 'reenvia' : 'valida';
+  const accio = cos.accio === 'reenvia' ? 'reenvia' : (cos.accio === 'envia' ? 'envia' : 'valida');
   const etiqueta = text(cos.usuari, 120).trim().toLowerCase();
   if (!etiqueta) return json({ ok: false, motiu: 'USUARI_NO_VALID' }, 400);
   await esquema(env);
 
-  if (accio === 'reenvia') {
+  if (accio === 'reenvia' || accio === 'envia') {
     const teCodi = await env.DB.prepare(
       'SELECT correu FROM node0_codis_admins WHERE usuari = ? ORDER BY exp DESC LIMIT 1'
     ).bind(etiqueta).first();
-    const esAdmin = esAdminEtiqueta(etiqueta) || !!teCodi;
+    const esAdmin = esAdminRegistre(env, etiqueta) || !!teCodi;
     if (!esAdmin) return json({ ok: false, motiu: 'NO_ADMIN' }, 403);
     const desti = correuAdmin(env, etiqueta, etiqueta.indexOf('@') !== -1 ? 'credencials' : 'telegram') ||
       (teCodi && teCodi.correu) || '';
@@ -593,19 +604,11 @@ async function desaRegistre(request, env, url) {
   /* Accés concedit: la IP recupera el comptador sencer. */
   await comptaIntents(env, ipCf, true);
 
-  /* Administrador o funcionari identificat: el node envia un codi de 2
-     lletres i 4 xifres al correu registrat. El token admin només es lliura
-     després de validar el codi a POST /api/node0/codi-admin. */
+  /* Administrador o funcionari identificat: el codi de 2 lletres i 4 xifres
+     NO s'envia aquí. Només s'envia quan l'usuari prem el botó d'admin del
+     menú d'ajustament (POST /api/node0/codi-admin amb accio 'envia'). */
   const admin = esAdminAcces(env, etiqueta, metode, cos.perfil);
-  const resposta = { ok: true, id: id, admin: admin };
-  if (admin) {
-    const correu = correuAdmin(env, etiqueta, metode);
-    const envi = await enviaCodiAdmin(env, etiqueta, correu);
-    resposta.codiEnviat = !!envi.ok;
-    resposta.correu = mascaraCorreu(correu);
-    if (!envi.ok) resposta.motiuCorreu = envi.motiu;
-  }
-  return json(resposta);
+  return json({ ok: true, id: id, admin: admin });
 }
 
 /* Connexió / desconnexió a nom de l'usuari identificat: @perfil de Telegram

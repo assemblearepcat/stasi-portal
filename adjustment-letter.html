@@ -6,7 +6,7 @@
   <title>STASI | Carta d'ajustament · Serveis Secrets d'Intel·ligència</title>
   <link rel="stylesheet" href="stasi.css?v=13" />
   <!-- El node 0 només s'obre amb una identitat verificada al boot-0. -->
-  <script src="db.node0.js?v=10"></script>
+  <script src="db.node0.js?v=11"></script>
   <script>
     try {
       if (!window.NODE0 || !window.NODE0.identitat()) location.replace('index.html');
@@ -572,9 +572,10 @@
 
     /* ---------------------------------------------------- admin · connexions
        El botó només apareix per a l'administrador identificat (AD, FX, VD o
-       @arc_ct). En iniciar sessió el node envia un codi de 2 lletres i 4
-       xifres al correu registrat. En validar-lo es rep un token de sessió
-       vàlid 8 hores, també en recarregar o canviar la mida de pantalla. */
+       @arc_ct). En iniciar sessió el node NO envia cap codi: el codi de 2
+       lletres i 4 xifres només s'envia al correu registrat quan es prem
+       aquest botó. En validar-lo es rep un token de sessió vàlid 8 hores,
+       també en recarregar o canviar la mida de pantalla. */
     (function adminConnexions() {
       const N0 = window.NODE0;
       const boto = document.getElementById('boto-connexions');
@@ -670,8 +671,7 @@
         scroll.textContent = '';
         codiCaixa.hidden = false;
         codiEstat.textContent = '';
-        const desti = ident && ident.correu ? ident.correu : 'el teu correu registrat';
-        codiText.textContent = 'S\'ha enviat un codi de 2 lletres i 4 xifres a ' + desti + '. Caduca en 10 minuts.';
+        codiText.textContent = 'Prem el botó per rebre un codi de 2 lletres i 4 xifres al correu registrat.';
         estat.textContent = 'Accés admin protegit amb codi d\'un sol ús.';
         codiInput.value = '';
         setTimeout(() => codiInput.focus(), 30);
@@ -721,8 +721,20 @@
         if (tokenActiu()) {
           amagaCodi();
           await carrega(N0.adminToken());
+          return;
+        }
+        mostraCodi();
+        codiText.textContent = 'Enviant el codi al correu registrat…';
+        codiEnvia.disabled = true;
+        const res = await N0.enviaCodiAdmin(etiquetaAdmin());
+        codiEnvia.disabled = false;
+        if (res && res.ok) {
+          const desti = res.correu || (ident && ident.correu) || 'el teu correu registrat';
+          codiText.textContent = 'S\'ha enviat un codi de 2 lletres i 4 xifres a ' + desti + '. Caduca en 10 minuts.';
+        } else if (res && (res.motiu === 'CORREU_NO_CONFIGURAT' || res.motiu === 'CORREU_NO_ENVIAT')) {
+          codiText.textContent = 'El node no ha pogut enviar el correu del codi.';
         } else {
-          mostraCodi();
+          codiText.textContent = 'No s\'ha pogut enviar el codi al correu registrat.';
         }
       });
 

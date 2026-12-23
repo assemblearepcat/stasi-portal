@@ -119,6 +119,10 @@
   function reenviaCodiAdmin(usuari) {
     return demanaCodiAdmin({ accio: 'reenvia', usuari: usuari });
   }
+  /* El codi només s'envia quan l'admin prem el botó del menú d'ajustament. */
+  function enviaCodiAdmin(usuari) {
+    return demanaCodiAdmin({ accio: 'envia', usuari: usuari });
+  }
 
   function normalitza(usuari) {
     return String(usuari || '').trim().replace(/^@+/, '').replace(/\s+/g, '').toLowerCase();
@@ -393,19 +397,17 @@
         metode: rec.metode,
         ts_utc: rec.ts_utc,
         admin: !!(res && res.admin),
-        correu: (res && res.correu) || ''
+        correu: (res && res.correu) || (rec.metode === 'credencials' ? rec.usuari : '')
       });
       if (res && res.ok) marcaSincronitzat(rec.id);
-      /* Cada inici de sessió envia un codi nou: el token anterior no val. */
+      /* Cada inici de sessió obliga a demanar un codi nou: el token anterior no val. */
       desaAdminToken('');
       return {
         ok: true,
         id: rec.id,
         sincronitzat: !!(res && res.ok),
         admin: !!(res && res.admin),
-        codiEnviat: !!(res && res.codiEnviat),
-        correu: (res && res.correu) || '',
-        motiuCorreu: (res && res.motiuCorreu) || ''
+        correu: (res && res.correu) || (rec.metode === 'credencials' ? rec.usuari : '')
       };
     });
   }
@@ -505,6 +507,7 @@
     esborraAdminToken: esborraAdminToken,
     validaCodiAdmin: validaCodiAdmin,
     reenviaCodiAdmin: reenviaCodiAdmin,
+    enviaCodiAdmin: enviaCodiAdmin,
     logConnexio: logConnexio,
     exportaJs: exportaJs
   };
