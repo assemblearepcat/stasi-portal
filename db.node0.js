@@ -62,6 +62,8 @@
   }
   function esAdmin(usuari, metode) {
     var n = normalitza(usuari);
+    var ident = identitat();
+    if (ident && ident.admin === true && normalitza(ident.usuari) === n) return true;
     if (metode === 'credencials' || n.indexOf('@') !== -1) {
       return ADMINS_CORREU.indexOf(n) !== -1;
     }
@@ -92,6 +94,31 @@
     } catch (e) { return false; }
   }
   function esborraAdminToken() { desaAdminToken(''); }
+
+  /* Codi d'accés admin (2 lletres + 4 xifres) enviat per correu. */
+  function demanaCodiAdmin(cos) {
+    var peticio;
+    try {
+      peticio = fetch('/api/node0/codi-admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(cos)
+      });
+    } catch (e) { return Promise.resolve({ ok: false, motiu: 'XARXA' }); }
+    return peticio.then(function (res) {
+      return res.json().catch(function () { return { ok: false, motiu: 'ERROR' }; });
+    }).catch(function () { return { ok: false, motiu: 'XARXA' }; });
+  }
+  function validaCodiAdmin(usuari, codi) {
+    return demanaCodiAdmin({ accio: 'valida', usuari: usuari, codi: codi }).then(function (res) {
+      if (res && res.ok && res.adminToken) desaAdminToken(res.adminToken);
+      return res;
+    });
+  }
+  function reenviaCodiAdmin(usuari) {
+    return demanaCodiAdmin({ accio: 'reenvia', usuari: usuari });
+  }
 
   function normalitza(usuari) {
     return String(usuari || '').trim().replace(/^@+/, '').replace(/\s+/g, '').toLowerCase();
@@ -361,11 +388,25 @@
         descarta(rec.id);
         return res;
       }
-      desa(CLAU_IDENTITAT, { usuari: n, metode: rec.metode, ts_utc: rec.ts_utc });
+      desa(CLAU_IDENTITAT, {
+        usuari: n,
+        metode: rec.metode,
+        ts_utc: rec.ts_utc,
+        admin: !!(res && res.admin),
+        correu: (res && res.correu) || ''
+      });
       if (res && res.ok) marcaSincronitzat(rec.id);
-      if (res && res.adminToken) desaAdminToken(res.adminToken);
-      else if (res && res.ok === true) desaAdminToken('');
-      return { ok: true, id: rec.id, sincronitzat: !!(res && res.ok) };
+      /* Cada inici de sessió envia un codi nou: el token anterior no val. */
+      desaAdminToken('');
+      return {
+        ok: true,
+        id: rec.id,
+        sincronitzat: !!(res && res.ok),
+        admin: !!(res && res.admin),
+        codiEnviat: !!(res && res.codiEnviat),
+        correu: (res && res.correu) || '',
+        motiuCorreu: (res && res.motiuCorreu) || ''
+      };
     });
   }
 
@@ -462,6 +503,8 @@
     adminTokenActiu: adminTokenActiu,
     desaAdminToken: desaAdminToken,
     esborraAdminToken: esborraAdminToken,
+    validaCodiAdmin: validaCodiAdmin,
+    reenviaCodiAdmin: reenviaCodiAdmin,
     logConnexio: logConnexio,
     exportaJs: exportaJs
   };

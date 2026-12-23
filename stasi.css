@@ -460,6 +460,36 @@ body.embedded .stage { height: 100vh; margin-top: 0; }
   padding: 16px 4px; font-family: Consolas, monospace; font-size: 0.72rem;
   line-height: 1.6; color: var(--text-muted);
 }
+.connexions-scroll[hidden] { display: none !important; }
+
+/* Codi d'accés admin (2 lletres + 4 xifres) dins del modal */
+.admin-codi {
+  padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  border-bottom: 1px dashed rgba(0, 229, 255, 0.16);
+}
+.admin-codi[hidden] { display: none !important; }
+.admin-codi-text { font-family: Consolas, monospace; font-size: 0.72rem; line-height: 1.55; color: var(--text-muted); }
+.admin-codi-fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.admin-codi-input {
+  width: 120px; padding: 8px 10px; border-radius: 6px;
+  border: 1px solid var(--cyan-glow); background: rgba(0, 20, 50, 0.85);
+  color: var(--cyan-glow); font-family: Consolas, monospace; font-size: 1rem;
+  letter-spacing: 0.22em; text-transform: uppercase; text-align: center;
+}
+.admin-codi-input:focus { outline: none; box-shadow: 0 0 12px rgba(0, 229, 255, 0.55); }
+.admin-codi-btn {
+  padding: 8px 12px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--cyan-glow); background: rgba(0, 90, 170, 0.55);
+  color: var(--text-main); font-family: Consolas, monospace; font-size: 0.72rem;
+  letter-spacing: 0.06em;
+}
+.admin-codi-btn:hover { background: rgba(0, 140, 255, 0.75); }
+.admin-codi-btn.secundari { background: rgba(0, 35, 80, 0.7); }
+.admin-codi-btn:disabled { opacity: 0.55; cursor: default; }
+.admin-codi-estat {
+  font-family: Consolas, monospace; font-size: 0.68rem; line-height: 1.5;
+  color: var(--cyan-glow); min-height: 1em;
+}
 
 /* Quart punt semàfor: tornar a l'inici */
 .dot-return {

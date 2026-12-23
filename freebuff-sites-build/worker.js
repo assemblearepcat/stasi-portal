@@ -2,6 +2,7 @@
    STASI — Worker del lloc: assets estàtics + API del node 0
    POST /api/node0/registre   alta d'un accés verificat (D1, binding DB)
    GET  /api/node0/registre.js exportació del registre (clau d'administració)
+   POST /api/node0/codi-admin  valida o reenvia el codi d'accés admin (2 lletres + 4 xifres)
    GET  /api/node0/connexions registre de connexions (token admin de sessió)
    ========================================================================== */
 
@@ -94,6 +95,22 @@ async function esquema(env) {
       usuari TEXT,
       ts_utc TEXT
     )`
+  ).run();
+  /* Codis d'accés a l'espai admin (2 lletres + 4 xifres, un per sessió). */
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS node0_codis_admins (
+      id TEXT PRIMARY KEY,
+      usuari TEXT NOT NULL,
+      correu TEXT NOT NULL,
+      codi_hash TEXT NOT NULL,
+      exp INTEGER NOT NULL,
+      intents INTEGER NOT NULL DEFAULT 0,
+      usat INTEGER NOT NULL DEFAULT 0,
+      ts_utc TEXT
+    )`
+  ).run();
+  await env.DB.prepare(
+    'CREATE INDEX IF NOT EXISTS node0_codis_admins_usuari ON node0_codis_admins (usuari, usat)'
   ).run();
   esquemaFet = true;
 }
@@ -292,6 +309,154 @@ async function validaTokenAdmin(env, token) {
   return dades;
 }
 
+/* ------------------------------------------------------- codi admin
+   Per entrar a l'espai admin cal validar un codi de 2 lletres i 4 xifres
+   que el node envia per correu (Resend) al correu registrat de l'usuari.
+   Només poden demanar-lo els perfils AD, FX i VD (i @arc_ct). Els
+   visitants amb credencial temporal (at / null) no hi tenen accés. */
+const CODI_ADMIN_MS = 10 * 60 * 1000;
+const CODI_ADMIN_INTENTS = 5;
+const PERFILS_ADMIN = ['ad', 'fx', 'vd'];
+
+function esAdminAcces(env, etiqueta, metode, perfil) {
+  const e = String(etiqueta || '').trim().toLowerCase();
+  if (metode === 'credencials') {
+    const p = String(perfil || '').trim().toLowerCase();
+    if (ADMINS.correu.indexOf(e) !== -1) return p === 'ad';
+    if (PERFILS_ADMIN.indexOf(p) === -1) return false;
+    const registre = registre303(env);
+    const fitxa = registre && registre[e];
+    if (!fitxa || !fitxa.dic || !fitxa.cst) return false;
+    return String(fitxa.perfil || '').toLowerCase() === p;
+  }
+  return ADMINS.telegram.indexOf(e) !== -1;
+}
+
+function correuAdmin(env, etiqueta, metode) {
+  const e = String(etiqueta || '').trim().toLowerCase();
+  if (metode === 'credencials' || e.indexOf('@') !== -1) return e;
+  if (ADMINS.telegram.indexOf(e) !== -1) return ADMINS.correu[0] || '';
+  return '';
+}
+
+function mascaraCorreu(correu) {
+  const t = String(correu || '');
+  const tall = t.indexOf('@');
+  if (tall <= 0) return '--';
+  return t.slice(0, 1) + '*'.repeat(Math.max(1, tall - 1)) + t.slice(tall);
+}
+
+function nouCodiAdmin() {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  let s = '';
+  for (let i = 0; i < 2; i++) s += String.fromCharCode(65 + (bytes[i] % 26));
+  for (let i = 2; i < 6; i++) s += String(bytes[i] % 10);
+  return s;
+}
+
+async function hashCodiAdmin(env, codi, usuari, id) {
+  const secret = await secretAdmin(env);
+  const text = String(codi).toUpperCase() + '|' + String(usuari).toLowerCase() + '|' + id + '|' + secret;
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return b64url(new Uint8Array(buf));
+}
+
+/* Genera un codi nou, invalida els anteriors de l'usuari i l'envia per Resend. */
+async function enviaCodiAdmin(env, etiqueta, correu) {
+  if (!env.RESEND_STASI_API_KEY) return { ok: false, motiu: 'CORREU_NO_CONFIGURAT' };
+  if (!correu) return { ok: false, motiu: 'SENSE_CORREU' };
+  await esquema(env);
+  const codi = nouCodiAdmin();
+  const id = crypto.randomUUID();
+  const exp = Date.now() + CODI_ADMIN_MS;
+  const hash = await hashCodiAdmin(env, codi, etiqueta, id);
+  await env.DB.prepare(
+    'UPDATE node0_codis_admins SET usat = 1 WHERE usuari = ? AND usat = 0'
+  ).bind(etiqueta).run();
+  await env.DB.prepare(
+    'INSERT INTO node0_codis_admins (id, usuari, correu, codi_hash, exp, intents, usat, ts_utc) VALUES (?,?,?,?,?,?,?,?)'
+  ).bind(id, etiqueta, correu, hash, exp, 0, 0, new Date().toISOString()).run();
+
+  const from = text(env.RESEND_FROM, 200) || 'STASI <onboarding@resend.dev>';
+  let res = null;
+  try {
+    res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + env.RESEND_STASI_API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: from,
+        to: [correu],
+        subject: 'STASI · Codi d\'accés a l\'espai admin',
+        text: 'STASI · NODE 0\n\nEl teu codi d\'accés a l\'espai d\'administració és: ' + codi +
+          '\n\nCaduca d\'aquí a 10 minuts i només serveix per a aquesta sessió.\n' +
+          'Si no has demanat aquest accés, ignora aquest missatge.\n'
+      })
+    });
+  } catch (e) { res = null; }
+  if (!res || !res.ok) return { ok: false, motiu: 'CORREU_NO_ENVIAT' };
+  return { ok: true, id: id };
+}
+
+async function codiAdminEndpoint(request, env, url) {
+  if (request.method !== 'POST') return json({ ok: false, motiu: 'METODE_NO_PERMES' }, 405);
+  if (!env.DB) return json({ ok: false, motiu: 'SENSE_BASE_DE_DADES' }, 503);
+  const origen = request.headers.get('Origin');
+  if (origen && origen !== url.origin) return json({ ok: false, motiu: 'ORIGEN_NO_AUTORITZAT' }, 403);
+  let cos;
+  try {
+    cos = await request.json();
+  } catch (e) {
+    return json({ ok: false, motiu: 'COS_NO_VALID' }, 400);
+  }
+  const accio = cos.accio === 'reenvia' ? 'reenvia' : 'valida';
+  const etiqueta = text(cos.usuari, 120).trim().toLowerCase();
+  if (!etiqueta) return json({ ok: false, motiu: 'USUARI_NO_VALID' }, 400);
+  await esquema(env);
+
+  if (accio === 'reenvia') {
+    const teCodi = await env.DB.prepare(
+      'SELECT correu FROM node0_codis_admins WHERE usuari = ? ORDER BY exp DESC LIMIT 1'
+    ).bind(etiqueta).first();
+    const esAdmin = esAdminEtiqueta(etiqueta) || !!teCodi;
+    if (!esAdmin) return json({ ok: false, motiu: 'NO_ADMIN' }, 403);
+    const desti = correuAdmin(env, etiqueta, etiqueta.indexOf('@') !== -1 ? 'credencials' : 'telegram') ||
+      (teCodi && teCodi.correu) || '';
+    const envi = await enviaCodiAdmin(env, etiqueta, desti);
+    if (!envi.ok) {
+      return json({ ok: false, motiu: envi.motiu }, envi.motiu === 'CORREU_NO_CONFIGURAT' ? 503 : 502);
+    }
+    return json({ ok: true, correu: mascaraCorreu(desti) });
+  }
+
+  const codi = text(cos.codi, 12).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!/^[A-Z]{2}[0-9]{4}$/.test(codi)) return json({ ok: false, motiu: 'CODI_FORMAT' }, 400);
+  const fila = await env.DB.prepare(
+    'SELECT * FROM node0_codis_admins WHERE usuari = ? AND usat = 0 ORDER BY exp DESC LIMIT 1'
+  ).bind(etiqueta).first();
+  if (!fila) return json({ ok: false, motiu: 'CODI_NO_VALID' }, 403);
+  if (Date.now() > Number(fila.exp)) {
+    await env.DB.prepare('UPDATE node0_codis_admins SET usat = 1 WHERE id = ?').bind(fila.id).run();
+    return json({ ok: false, motiu: 'CODI_CADUCAT' }, 403);
+  }
+  if (Number(fila.intents) >= CODI_ADMIN_INTENTS) {
+    return json({ ok: false, motiu: 'CODIS_ESGOTATS', restants: 0 }, 429);
+  }
+  const hash = await hashCodiAdmin(env, codi, etiqueta, fila.id);
+  if (hash !== fila.codi_hash) {
+    const intents = Number(fila.intents) + 1;
+    await env.DB.prepare('UPDATE node0_codis_admins SET intents = ? WHERE id = ?').bind(intents, fila.id).run();
+    const restants = Math.max(0, CODI_ADMIN_INTENTS - intents);
+    return json({ ok: false, motiu: restants === 0 ? 'CODIS_ESGOTATS' : 'CODI_NO_VALID', restants: restants }, 403);
+  }
+  await env.DB.prepare('UPDATE node0_codis_admins SET usat = 1 WHERE id = ?').bind(fila.id).run();
+  const adminToken = await creaTokenAdmin(env, etiqueta);
+  return json({ ok: true, adminToken: adminToken });
+}
+
 /* Valida DIC i CST contra el registre privat. Retorna el motiu o null. */
 function motiuCredencials(env, correu, dic, cst, perfil) {
   const registre = registre303(env);
@@ -428,14 +593,19 @@ async function desaRegistre(request, env, url) {
   /* Accés concedit: la IP recupera el comptador sencer. */
   await comptaIntents(env, ipCf, true);
 
-  /* Administrador identificat: el node lliura un token d'un sol ús per
-     consultar el registre de connexions. La resta d'usuaris no en reben. */
-  const admin = metode === 'credencials'
-    ? (etiqueta === 'assemblearepcat@proton.me' && String(cos.perfil || '').toLowerCase() === 'ad')
-    : etiqueta === '@arc_ct';
-  const adminToken = admin ? await creaTokenAdmin(env, etiqueta) : null;
-
-  return json({ ok: true, id: id, admin: admin, adminToken: adminToken });
+  /* Administrador o funcionari identificat: el node envia un codi de 2
+     lletres i 4 xifres al correu registrat. El token admin només es lliura
+     després de validar el codi a POST /api/node0/codi-admin. */
+  const admin = esAdminAcces(env, etiqueta, metode, cos.perfil);
+  const resposta = { ok: true, id: id, admin: admin };
+  if (admin) {
+    const correu = correuAdmin(env, etiqueta, metode);
+    const envi = await enviaCodiAdmin(env, etiqueta, correu);
+    resposta.codiEnviat = !!envi.ok;
+    resposta.correu = mascaraCorreu(correu);
+    if (!envi.ok) resposta.motiuCorreu = envi.motiu;
+  }
+  return json(resposta);
 }
 
 /* Connexió / desconnexió a nom de l'usuari identificat: @perfil de Telegram
@@ -816,6 +986,7 @@ export default {
     if (url.pathname === '/api/node0/registre.js') return exportaRegistre(request, env, url);
     if (url.pathname === '/api/node0/intent') return intentsEndpoint(request, env, url);
     if (url.pathname === '/api/node0/connexio') return desaConnexio(request, env, url);
+    if (url.pathname === '/api/node0/codi-admin') return codiAdminEndpoint(request, env, url);
     if (url.pathname === '/api/node0/connexions') return connexionsEndpoint(request, env, url);
     if (url.pathname === '/api/telegram/webhook') return telegramWebhook(request, env);
     if (url.pathname === '/api/telegram/setup') return telegramSetup(request, env, url);

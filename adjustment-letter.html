@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>STASI | Carta d'ajustament · Serveis Secrets d'Intel·ligència</title>
-  <link rel="stylesheet" href="stasi.css?v=12" />
+  <link rel="stylesheet" href="stasi.css?v=13" />
   <!-- El node 0 només s'obre amb una identitat verificada al boot-0. -->
-  <script src="db.node0.js?v=9"></script>
+  <script src="db.node0.js?v=10"></script>
   <script>
     try {
       if (!window.NODE0 || !window.NODE0.identitat()) location.replace('index.html');
@@ -113,7 +113,16 @@
       <button class="close-btn" type="button" id="tancar-connexions" aria-label="Tancar">✕</button>
     </div>
     <p class="connexions-estat" id="connexions-estat"></p>
-    <div class="connexions-scroll" id="connexions-scroll"></div>
+    <div class="admin-codi" id="admin-codi" hidden>
+      <p class="admin-codi-text" id="admin-codi-text">Codi d'accés enviat al teu correu registrat (2 lletres i 4 xifres).</p>
+      <div class="admin-codi-fila">
+        <input class="admin-codi-input" id="admin-codi-input" type="text" maxlength="6" autocomplete="one-time-code" spellcheck="false" autocapitalize="characters" placeholder="XX0000" aria-label="Codi d'accés admin" />
+        <button class="admin-codi-btn" id="admin-codi-envia" type="button">VALIDAR CODI</button>
+        <button class="admin-codi-btn secundari" id="admin-codi-reenvia" type="button">REENVIAR CODI</button>
+      </div>
+      <p class="admin-codi-estat" id="admin-codi-estat" aria-live="polite"></p>
+    </div>
+    <div class="connexions-scroll" id="connexions-scroll" hidden></div>
   </section>
 
   <script src="stasi.js?v=9"></script>
@@ -562,9 +571,10 @@
     });
 
     /* ---------------------------------------------------- admin · connexions
-       El botó només apareix per a l'administrador identificat. El node lliura
-       un token de sessió en iniciar sessió. El token es pot reutilitzar fins
-       que caduca (8 hores), també en recarregar o canviar la mida de pantalla. */
+       El botó només apareix per a l'administrador identificat (AD, FX, VD o
+       @arc_ct). En iniciar sessió el node envia un codi de 2 lletres i 4
+       xifres al correu registrat. En validar-lo es rep un token de sessió
+       vàlid 8 hores, també en recarregar o canviar la mida de pantalla. */
     (function adminConnexions() {
       const N0 = window.NODE0;
       const boto = document.getElementById('boto-connexions');
@@ -573,7 +583,13 @@
       const scroll = document.getElementById('connexions-scroll');
       const estat = document.getElementById('connexions-estat');
       const tancar = document.getElementById('tancar-connexions');
-      if (!boto || !slot || !modal || !scroll || !estat) return;
+      const codiCaixa = document.getElementById('admin-codi');
+      const codiText = document.getElementById('admin-codi-text');
+      const codiInput = document.getElementById('admin-codi-input');
+      const codiEnvia = document.getElementById('admin-codi-envia');
+      const codiReenvia = document.getElementById('admin-codi-reenvia');
+      const codiEstat = document.getElementById('admin-codi-estat');
+      if (!boto || !slot || !modal || !scroll || !estat || !codiCaixa || !codiInput) return;
 
       const elUsuari = document.getElementById('usuari-connectat');
       const ident = N0 && N0.identitat ? N0.identitat() : null;
@@ -584,12 +600,19 @@
       function esAdmin() {
         return !!(N0 && ident && N0.esAdmin && N0.esAdmin(ident.usuari, ident.metode));
       }
+      function etiquetaAdmin() {
+        if (!ident || !ident.usuari) return '';
+        return N0.etiquetaUsuari ? N0.etiquetaUsuari(ident.usuari, ident.metode) : ident.usuari;
+      }
+      function tokenActiu() {
+        return !!(N0.adminTokenActiu ? N0.adminTokenActiu() : (N0.adminToken && N0.adminToken()));
+      }
       function actualitza() {
         const admin = esAdmin();
         slot.hidden = !admin;
-        boto.disabled = !admin || !(N0.adminTokenActiu ? N0.adminTokenActiu() : !!(N0.adminToken && N0.adminToken()));
+        boto.disabled = !admin;
         boto.title = admin
-          ? (boto.disabled ? 'La sessió d\'administrador ha caducat. Cal iniciar sessió de nou.' : 'Obre el registre de connexions del node 0')
+          ? (tokenActiu() ? 'Obre el registre de connexions del node 0' : 'Introdueix el codi d\'accés enviat al correu')
           : 'Només administrador';
       }
       function obre() {
@@ -641,20 +664,27 @@
         scroll.append(taula);
       }
 
-      tancar.addEventListener('click', tanca);
-
-      boto.addEventListener('click', async () => {
-        if (!esAdmin()) return;
-        const token = N0.adminToken();
-        if (!token || (N0.adminTokenActiu && !N0.adminTokenActiu())) {
-          estat.textContent = 'La sessió d\'administrador ha caducat. Cal iniciar sessió de nou.';
-          pinta([]);
-          obre();
-          return;
-        }
+      function mostraCodi() {
+        if (N0.esborraAdminToken && !tokenActiu()) N0.esborraAdminToken();
+        scroll.hidden = true;
+        scroll.textContent = '';
+        codiCaixa.hidden = false;
+        codiEstat.textContent = '';
+        const desti = ident && ident.correu ? ident.correu : 'el teu correu registrat';
+        codiText.textContent = 'S\'ha enviat un codi de 2 lletres i 4 xifres a ' + desti + '. Caduca en 10 minuts.';
+        estat.textContent = 'Accés admin protegit amb codi d\'un sol ús.';
+        codiInput.value = '';
+        setTimeout(() => codiInput.focus(), 30);
+      }
+      function amagaCodi() {
+        codiCaixa.hidden = true;
+        scroll.hidden = false;
+        codiEstat.textContent = '';
+      }
+      async function carrega(token) {
+        scroll.hidden = false;
         scroll.textContent = '';
         estat.textContent = 'Consultant el registre de connexions del node 0…';
-        obre();
         let res = null, dades = null;
         try {
           res = await fetch('/api/node0/connexions', {
@@ -667,18 +697,85 @@
         } catch (e) { dades = null; }
         if (res && !res.ok && dades && dades.motiu === 'TOKEN_NO_VALID') {
           N0.esborraAdminToken();
+          actualitza();
+          mostraCodi();
+          codiEstat.textContent = 'La sessió ha caducat. Cal validar un codi nou.';
+          return;
         }
         actualitza();
         if (!res || !res.ok || !dades || !dades.ok) {
-          estat.textContent = (dades && dades.motiu === 'TOKEN_NO_VALID')
-            ? 'La sessió d\'administrador ha caducat. Cal iniciar sessió de nou.'
-            : 'No s\'ha pogut obtenir el registre de connexions del node 0.';
+          estat.textContent = 'No s\'ha pogut obtenir el registre de connexions del node 0.';
           pinta([]);
           return;
         }
         const llista = dades.connexions || [];
         estat.textContent = llista.length + ' connexions · hores en UTC (00:00:00 Zulú)';
         pinta(llista);
+      }
+
+      tancar.addEventListener('click', tanca);
+
+      boto.addEventListener('click', async () => {
+        if (!esAdmin()) return;
+        obre();
+        if (tokenActiu()) {
+          amagaCodi();
+          await carrega(N0.adminToken());
+        } else {
+          mostraCodi();
+        }
+      });
+
+      codiInput.addEventListener('input', () => {
+        codiInput.value = codiInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+      });
+      codiInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); codiEnvia.click(); }
+      });
+      codiEnvia.addEventListener('click', async () => {
+        const codi = codiInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!/^[A-Z]{2}[0-9]{4}$/.test(codi)) {
+          codiEstat.textContent = 'El codi ha de tenir 2 lletres i 4 xifres (per exemple AB1234).';
+          return;
+        }
+        codiEnvia.disabled = true;
+        codiEstat.textContent = 'Validant el codi…';
+        const res = await N0.validaCodiAdmin(etiquetaAdmin(), codi);
+        codiEnvia.disabled = false;
+        if (res && res.ok) {
+          codiInput.value = '';
+          amagaCodi();
+          actualitza();
+          await carrega(N0.adminToken());
+          return;
+        }
+        const motiu = res && res.motiu;
+        if (motiu === 'CODI_NO_VALID') {
+          codiEstat.textContent = 'Codi incorrecte.' + (typeof res.restants === 'number' ? ' Intents restants: ' + res.restants + '.' : '');
+        } else if (motiu === 'CODIS_ESGOTATS') {
+          codiEstat.textContent = 'Codi bloquejat per massa intents. Demana\'n un de nou.';
+        } else if (motiu === 'CODI_CADUCAT') {
+          codiEstat.textContent = 'El codi ha caducat. Demana\'n un de nou.';
+        } else if (motiu === 'CODI_FORMAT') {
+          codiEstat.textContent = 'El codi ha de tenir 2 lletres i 4 xifres.';
+        } else if (motiu === 'CORREU_NO_CONFIGURAT' || motiu === 'CORREU_NO_ENVIAT') {
+          codiEstat.textContent = 'El node no ha pogut enviar el correu del codi.';
+        } else {
+          codiEstat.textContent = 'No s\'ha pogut validar el codi. Torna-ho a provar.';
+        }
+      });
+      codiReenvia.addEventListener('click', async () => {
+        codiReenvia.disabled = true;
+        codiEstat.textContent = 'Enviant un codi nou…';
+        const res = await N0.reenviaCodiAdmin(etiquetaAdmin());
+        codiReenvia.disabled = false;
+        if (res && res.ok) {
+          codiEstat.textContent = 'Codi nou enviat a ' + (res.correu || (ident && ident.correu) || 'el teu correu registrat') + '.';
+        } else if (res && (res.motiu === 'CORREU_NO_CONFIGURAT' || res.motiu === 'CORREU_NO_ENVIAT')) {
+          codiEstat.textContent = 'El node no ha pogut enviar el correu del codi.';
+        } else {
+          codiEstat.textContent = 'No s\'ha pogut enviar cap codi nou.';
+        }
       });
 
       /* Un canvi de botó dins del mateix menú tanca el modal, però no la sessió. */
