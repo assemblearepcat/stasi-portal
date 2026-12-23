@@ -2,7 +2,7 @@
    STASI — Worker del lloc: assets estàtics + API del node 0
    POST /api/node0/registre   alta d'un accés verificat (D1, binding DB)
    GET  /api/node0/registre.js exportació del registre (clau d'administració)
-   GET  /api/node0/connexions registre de connexions (token admin d'un sol ús)
+   GET  /api/node0/connexions registre de connexions (token admin de sessió)
    ========================================================================== */
 
 const CAPS = {
@@ -87,7 +87,7 @@ async function esquema(env) {
   try {
     await env.DB.prepare('ALTER TABLE node0_connexions ADD COLUMN lloc TEXT').run();
   } catch (e) {}
-  /* Tokens d'administració d'un sol ús (consulta del registre de connexions). */
+  /* Registre dels tokens d'administració emesos (traça de consultes). */
   await env.DB.prepare(
     `CREATE TABLE IF NOT EXISTS node0_admin_tokens (
       jti TEXT PRIMARY KEY,
@@ -211,7 +211,7 @@ function igual(a, b) {
 
 /* ------------------------------------------------------- administració
    Només aquests perfils identificats poden consultar el registre de
-   connexions del node 0. El token és signat (HMAC-SHA256) i d'un sol ús. */
+   connexions del node 0. El token és signat (HMAC-SHA256) i val mentre no caduca. */
 const ADMINS = { telegram: ['@arc_ct'], correu: ['assemblearepcat@proton.me'] };
 
 function esAdminEtiqueta(etiqueta) {
@@ -266,7 +266,7 @@ async function creaTokenAdmin(env, etiqueta) {
   if (!secret) return null;
   const payload = textB64url(JSON.stringify({
     u: etiqueta,
-    exp: Date.now() + 15 * 60 * 1000,
+    exp: Date.now() + 8 * 60 * 60 * 1000,
     jti: crypto.randomUUID()
   }));
   return payload + '.' + (await hmacAdmin(secret, payload));
@@ -502,7 +502,7 @@ function duradaHms(ms) {
 
 /* Registre de connexions per a l'administrador identificat. Cada connexió es
    emparella amb la seva desconnexió (mateix usuari) per donar l'hora de sortida
-   i la durada. El token és d'un sol ús: aquesta via no es pot repetir. */
+   i la durada. El token es pot reutilitzar fins que caduca (8 hores). */
 async function connexionsEndpoint(request, env, url) {
   if (request.method !== 'GET') return json({ ok: false, motiu: 'METODE_NO_PERMES' }, 405);
   if (!env.DB) return json({ ok: false, motiu: 'SENSE_BASE_DE_DADES' }, 503);
@@ -515,12 +515,6 @@ async function connexionsEndpoint(request, env, url) {
   if (!dades) return json({ ok: false, motiu: 'TOKEN_NO_VALID' }, 403);
 
   await esquema(env);
-  const consum = await env.DB.prepare(
-    'INSERT OR IGNORE INTO node0_admin_tokens (jti, usuari, ts_utc) VALUES (?,?,?)'
-  ).bind(dades.jti, dades.u, new Date().toISOString()).run();
-  if (!consum || !consum.meta || !consum.meta.changes) {
-    return json({ ok: false, motiu: 'TOKEN_USAT' }, 403);
-  }
 
   const { results } = await env.DB.prepare(
     'SELECT * FROM node0_connexions ORDER BY ts_utc ASC LIMIT 10000'

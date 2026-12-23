@@ -48,13 +48,17 @@
   /* ------------------------------------------------------- administració
      Només aquests perfils identificats poden consultar el registre de
      connexions del node 0. El node comprova la mateixa llista quan lliura
-     el token d'un sol ús. */
+     el token de sessió. */
   var CLAU_ADMIN_TOKEN = 'stasi.node0.adminToken';
   var ADMINS_TELEGRAM = ['arc_ct'];
   var ADMINS_CORREU = ['assemblearepcat@proton.me'];
 
-  function magatzemSessio() {
-    try { return typeof sessionStorage !== 'undefined' ? sessionStorage : null; } catch (e) { return null; }
+  function magatzemAdmin() {
+    try {
+      if (typeof localStorage !== 'undefined') return localStorage;
+      if (typeof sessionStorage !== 'undefined') return sessionStorage;
+    } catch (e) {}
+    return null;
   }
   function esAdmin(usuari, metode) {
     var n = normalitza(usuari);
@@ -64,7 +68,7 @@
     return ADMINS_TELEGRAM.indexOf(n) !== -1;
   }
   function desaAdminToken(token) {
-    var m = magatzemSessio();
+    var m = magatzemAdmin();
     if (!m) return;
     try {
       if (token) m.setItem(CLAU_ADMIN_TOKEN, String(token));
@@ -72,9 +76,20 @@
     } catch (e) {}
   }
   function adminToken() {
-    var m = magatzemSessio();
+    var m = magatzemAdmin();
     if (!m) return '';
     try { return m.getItem(CLAU_ADMIN_TOKEN) || ''; } catch (e) { return ''; }
+  }
+  /* El token val fins que expira (el node el signa amb 8 hores de marge). */
+  function adminTokenActiu() {
+    var t = adminToken();
+    if (!t) return false;
+    try {
+      var p = String(t).split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+      while (p.length % 4) p += '=';
+      var d = JSON.parse(atob(p));
+      return !!(d && typeof d.exp === 'number' && d.exp > Date.now());
+    } catch (e) { return false; }
   }
   function esborraAdminToken() { desaAdminToken(''); }
 
@@ -444,6 +459,7 @@
     etiquetaUsuari: etiquetaUsuari,
     esAdmin: esAdmin,
     adminToken: adminToken,
+    adminTokenActiu: adminTokenActiu,
     desaAdminToken: desaAdminToken,
     esborraAdminToken: esborraAdminToken,
     logConnexio: logConnexio,

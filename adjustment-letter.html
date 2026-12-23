@@ -6,7 +6,7 @@
   <title>STASI | Carta d'ajustament · Serveis Secrets d'Intel·ligència</title>
   <link rel="stylesheet" href="stasi.css?v=12" />
   <!-- El node 0 només s'obre amb una identitat verificada al boot-0. -->
-  <script src="db.node0.js?v=8"></script>
+  <script src="db.node0.js?v=9"></script>
   <script>
     try {
       if (!window.NODE0 || !window.NODE0.identitat()) location.replace('index.html');
@@ -562,10 +562,9 @@
     });
 
     /* ---------------------------------------------------- admin · connexions
-       El botó només apareix per a l'administrador identificat. L'accés a les
-       dades necessita un token d'un sol ús que el node lliura en iniciar
-       sessió; després de consultar-lo, en canviar de botó del menú o en
-       recarregar la pàgina, el botó queda inert fins a una nova sessió. */
+       El botó només apareix per a l'administrador identificat. El node lliura
+       un token de sessió en iniciar sessió. El token es pot reutilitzar fins
+       que caduca (8 hores), també en recarregar o canviar la mida de pantalla. */
     (function adminConnexions() {
       const N0 = window.NODE0;
       const boto = document.getElementById('boto-connexions');
@@ -575,12 +574,6 @@
       const estat = document.getElementById('connexions-estat');
       const tancar = document.getElementById('tancar-connexions');
       if (!boto || !slot || !modal || !scroll || !estat) return;
-
-      /* Recarregar invalida el token temporal de consulta. */
-      try {
-        const nav = performance.getEntriesByType('navigation')[0];
-        if (nav && nav.type === 'reload' && N0 && N0.esborraAdminToken) N0.esborraAdminToken();
-      } catch (e) {}
 
       const elUsuari = document.getElementById('usuari-connectat');
       const ident = N0 && N0.identitat ? N0.identitat() : null;
@@ -594,9 +587,9 @@
       function actualitza() {
         const admin = esAdmin();
         slot.hidden = !admin;
-        boto.disabled = !admin || !(N0.adminToken && N0.adminToken());
+        boto.disabled = !admin || !(N0.adminTokenActiu ? N0.adminTokenActiu() : !!(N0.adminToken && N0.adminToken()));
         boto.title = admin
-          ? (boto.disabled ? 'Cal iniciar sessió de nou per consultar el registre' : 'Obre el registre de connexions del node 0')
+          ? (boto.disabled ? 'La sessió d\'administrador ha caducat. Cal iniciar sessió de nou.' : 'Obre el registre de connexions del node 0')
           : 'Només administrador';
       }
       function obre() {
@@ -653,8 +646,8 @@
       boto.addEventListener('click', async () => {
         if (!esAdmin()) return;
         const token = N0.adminToken();
-        if (!token) {
-          estat.textContent = 'Cal iniciar sessió de nou com a administrador per obrir aquesta consulta.';
+        if (!token || (N0.adminTokenActiu && !N0.adminTokenActiu())) {
+          estat.textContent = 'La sessió d\'administrador ha caducat. Cal iniciar sessió de nou.';
           pinta([]);
           obre();
           return;
@@ -672,11 +665,13 @@
           });
           dades = await res.json().catch(() => null);
         } catch (e) { dades = null; }
-        N0.esborraAdminToken();
+        if (res && !res.ok && dades && dades.motiu === 'TOKEN_NO_VALID') {
+          N0.esborraAdminToken();
+        }
         actualitza();
         if (!res || !res.ok || !dades || !dades.ok) {
-          estat.textContent = (dades && dades.motiu === 'TOKEN_USAT')
-            ? 'Aquest registre ja s\'ha consultat en aquesta sessió. Cal iniciar sessió de nou.'
+          estat.textContent = (dades && dades.motiu === 'TOKEN_NO_VALID')
+            ? 'La sessió d\'administrador ha caducat. Cal iniciar sessió de nou.'
             : 'No s\'ha pogut obtenir el registre de connexions del node 0.';
           pinta([]);
           return;
@@ -686,17 +681,12 @@
         pinta(llista);
       });
 
-      /* Un canvi de botó dins del mateix menú també invalida la consulta. */
+      /* Un canvi de botó dins del mateix menú tanca el modal, però no la sessió. */
       keys.forEach(key => {
         key.addEventListener('click', () => {
-          if (N0 && N0.esborraAdminToken) N0.esborraAdminToken();
           tanca();
           actualitza();
         });
-      });
-
-      addEventListener('pagehide', () => {
-        if (N0 && N0.esborraAdminToken) N0.esborraAdminToken();
       });
 
       actualitza();
