@@ -12,6 +12,8 @@
   --text-muted: #8ab4f8;
   /* Radi de l'òrbita de les esferes al voltant de l'emblema */
   --orbit: clamp(190px, 23vmin, 250px);
+  /* Alçada de la barra superior (a mòbil té dues línies) */
+  --bar-h: 44px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-user-select: none; user-select: none; }
@@ -31,7 +33,7 @@ body.embedded .stage { height: 100vh; margin-top: 0; }
 
 /* Barra superior emmascarada (stasi.gov.ct) */
 .gov-browser-bar {
-  position: fixed; top: 0; left: 0; right: 0; height: 44px;
+  position: fixed; top: 0; left: 0; right: 0; height: var(--bar-h);
   background: rgba(2, 11, 28, 0.95); backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--glass-border);
   display: flex; align-items: center; justify-content: space-between;
@@ -86,7 +88,7 @@ body.embedded .stage { height: 100vh; margin-top: 0; }
 
 /* Escenari central */
 .stage {
-  position: relative; width: 100%; height: calc(100vh - 44px); margin-top: 44px;
+  position: relative; width: 100%; height: calc(100vh - var(--bar-h)); margin-top: var(--bar-h);
   z-index: 10; display: flex; align-items: center; justify-content: center;
 }
 
@@ -508,12 +510,21 @@ body.embedded .stage { height: 100vh; margin-top: 0; }
 }
 
 @media (max-width: 768px) {
-  .floating-node { position: static; margin: 8px; width: 84px; height: 84px; }
-  .stage:not(.letter-stage) {
-    flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: center;
-    gap: 6px; overflow-y: auto; padding: 20px 0;
+  /* Mòbil: mateixa disposició que a sobretaula (esferes al voltant de
+     l'emblema), però amb un volum semblant als botons de la carta
+     d'ajustament. */
+  :root { --orbit: clamp(105px, 34vw, 130px); }
+  .stage:not(.letter-stage) { overflow: hidden; }
+  .floating-node {
+    width: 52px; height: 52px;
+    margin-left: -26px; margin-top: -26px;
   }
-  .core-emblem { width: 185px; height: 185px; margin-bottom: 14px; }
+  .sphere-icon { width: 22px; height: 22px; }
+  .info-dot { width: 17px; height: 17px; font-size: 0.62rem; top: -3px; right: -3px; }
+  .core-emblem {
+    width: clamp(132px, 42vw, 165px); height: clamp(132px, 42vw, 165px);
+    margin-bottom: 0;
+  }
 }
 
 /* Pantalles estretes: mateixa disposició 3 + 3, més compacta */
@@ -525,11 +536,29 @@ body.embedded .stage { height: 100vh; margin-top: 0; }
   .menu-tip { font-size: 0.5rem; padding: 2px 7px; }
 }
 
-/* Barra superior estreta: el distintiu decoratiu cedeix el lloc al botó de sessió */
+/* Barra superior estreta (només mòbil): dues línies. La primera porta els
+   punts i l'adreça; la segona, l'usuari i el botó de tancar sessió. */
 @media (max-width: 720px) {
-  .gov-browser-bar { padding: 0 12px; gap: 8px; }
+  :root { --bar-h: 72px; }
+  .gov-browser-bar {
+    padding: 5px 10px; gap: 6px 8px;
+    flex-wrap: wrap; align-content: center; justify-content: space-between;
+  }
+  .window-dots { gap: 6px; }
+  .dot { width: 9px; height: 9px; }
+  .fake-url-box {
+    flex: 1 1 0; min-width: 0; max-width: none;
+    padding: 4px 10px; font-size: 0.7rem; gap: 6px;
+    white-space: nowrap; overflow: hidden;
+  }
+  .fake-url-box > span:last-child {
+    display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lock-icon { flex: 0 0 auto; }
+  .bar-actions {
+    flex: 1 0 100%; justify-content: center; gap: 8px; min-width: 0;
+  }
   .status-badge { display: none; }
-  .usuari-connectat { max-width: 150px; font-size: 0.62rem; padding: 2px 7px; }
-  .fake-url-box { padding: 5px 12px; font-size: 0.78rem; }
-  #btn-tancar-sessio { padding: 0 7px; font-size: 0.64rem; letter-spacing: 0.04em; }
+  .usuari-connectat { max-width: min(64vw, 240px); font-size: 0.64rem; padding: 2px 8px; }
+  #btn-tancar-sessio { height: 22px; padding: 0 7px; font-size: 0.62rem; letter-spacing: 0.04em; }
 }
